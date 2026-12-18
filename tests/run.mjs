@@ -4,7 +4,7 @@ import fs from "node:fs";
 const db = new PGlite({ extensions: { btree_gist } });
 try {
   await db.exec(
-    "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;grant usage on schema auth to authenticated;",
+    "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create table auth.sessions(id uuid,user_id uuid,created_at timestamptz,updated_at timestamptz,user_agent text);create table auth.mfa_factors(user_id uuid,status text);create function auth.jwt() returns jsonb language sql as $$select current_setting('request.jwt.claims',true)::jsonb$$;create function auth.uid() returns uuid language sql as $$select current_setting('request.jwt.claim.sub',true)::uuid$$;grant usage on schema auth to authenticated;",
   );
   for (const file of process.argv.slice(2)) {
     await db.exec(fs.readFileSync(file, "utf8"));

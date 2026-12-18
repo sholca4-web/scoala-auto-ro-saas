@@ -29,7 +29,7 @@ async function run() {
       "begin; set local lock_timeout='5s'; set local statement_timeout='90s'; select pg_advisory_xact_lock(82734166)",
     );
     const { rows } = await db.query(
-      "select version,name,case when version > '20261218084627' then statements[1] end as sql from supabase_migrations.schema_migrations order by version",
+      "select version,name,case when version > '20261218111309' then statements[1] end as sql from supabase_migrations.schema_migrations order by version",
     );
     const next = plan(local, rows, process.env.APPROVED_FILE);
     if (next) {

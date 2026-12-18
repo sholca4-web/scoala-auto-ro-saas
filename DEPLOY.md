@@ -13,7 +13,7 @@ Fluxul AutoPilot rulează pe GitHub Actions. Cererile de integrare în main rule
 
 ## Schimbări SQL
 
-Proiectul existent are deja versiunile 20261218084539, 20261218084559 și 20261218084627. Nu rula din nou db/001–005 pe producție. Testele folosesc o bază temporară cu autentificare simulată. Acestea nu reproduc configurarea completă a serviciului Supabase.
+Proiectul existent are deja versiunile 20261218084539, 20261218084559 20261218084627 și 20261218111309. Nu rula din nou db/001–006 pe producție. Testele folosesc o bază temporară cu autentificare simulată. Acestea nu reproduc configurarea completă a serviciului Supabase.
 
 1. Verifică backupul, pregătește revenirea și folosește o schimbare compatibilă cu versiunea aflată online. Sincronizează datele offline înainte de intervenții incompatibile.
 2. Adaugă un singur fișier supabase/migrations/YYYYMMDDHHMMSS_nume.sql, fără comenzi de tranzacție. Nu modifica migrările publicate.
@@ -24,3 +24,8 @@ Proiectul existent are deja versiunile 20261218084539, 20261218084559 și 202612
 ## Verificare locală
 
 Rulează npm ci, npx playwright install chromium și bash tests/ci.sh într-un director de test. Testele construiesc temporar varianta demo în out. Pentru producție folosește fluxul de publicare. Acesta verifică existența configurației Supabase și compară pagina publică și sw.js cu fișierele generate.
+
+## Administrarea platformei
+Migrarea db/006.sql creează o copie inițială a rândurilor din auto_ro înainte de modificare. auto_backup.daily păstrează ultimele 30 zile în baza curentă, la 02:15 UTC prin pg_cron. Nu protejează împotriva pierderii întregului proiect. Verifică rezultatele în cron.job_run_details și spațiul utilizat. Nu sunt incluse auth sau obiectele din Storage. Versiunile licențelor se restaurează în Recuperare (ultimele 200 din 30 zile). Pentru alte tabele, un operator de bază de date trebuie să compare rows_json într-o bază izolată cu schema de la data salvării, apoi să restaureze selectiv, respectând referințele între școli. Nu publica schema auto_backup prin API.
+
+Invitațiile cer confirmarea adresei în Supabase Auth. Adaugă https://autopilot-pro-ro.pages.dev în lista de redirectări permise. Transmite linkul aplicației separat. Accesul Super Admin rămâne separat de invitațiile la școli. Înainte de activarea TOTP, păstrează în siguranță o copie a factorului. Datele locale ale școlii sunt criptate AES-GCM cu cheie stocată în același browser. Acest mecanism nu protejează împotriva accesului la browserul deblocat.

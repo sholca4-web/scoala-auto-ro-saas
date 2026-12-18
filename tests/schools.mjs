@@ -1,9 +1,12 @@
 // Run against next dev on port 3001 with NEXT_PUBLIC_SUPABASE_URL=https://test.invalid and a dummy public key.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ args: ["--no-sandbox"] });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ["--no-sandbox"],
+});
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ serviceWorkers: "block" });
   page.setDefaultTimeout(6000);
   page.on("pageerror", console.error);
   const schools = ["Arad", "Brașov"].map((name) => ({
@@ -16,7 +19,9 @@ try {
   }));
   let account = "one";
   const unfiltered = [];
-  await page.route("https://test.invalid/**", async (route) => {
+  await page.route("**/*", async (route) => {
+    if (new URL(route.request().url()).hostname === "localhost")
+      return route.continue();
     const url = new URL(route.request().url()),
       t = url.pathname.split("/").pop();
     let data = [];
@@ -24,7 +29,13 @@ try {
     if (t === "token")
       data = {
         user: { id: account },
-        access_token: "fake",
+        access_token: [
+          { alg: "HS256" },
+          { aal: "aal1", exp: Math.floor(Date.now() / 1000) + 3600 },
+          "test",
+        ]
+          .map((x) => Buffer.from(JSON.stringify(x)).toString("base64url"))
+          .join("."),
         refresh_token: "fake",
         token_type: "bearer",
         expires_in: 3600,
@@ -32,7 +43,7 @@ try {
     else if (t === "owner_access") data = false;
     else if (t === "my_schools")
       data = account === "one" ? schools : schools.slice(1);
-    else if (t === "logout") data = {};
+    else if (t === "logout" || t === "accept_admin") data = {};
     else if (!s) unfiltered.push(t);
     else if (t === "schools") data = schools.filter((x) => x.school_id === s);
     else if (t === "students")
@@ -52,7 +63,7 @@ try {
   async function login() {
     await page.fill("[name=email]", account + "@example.com");
     await page.fill("[name=password]", "test-only");
-    await page.locator("form button").click();
+    await page.locator("form .primary").click();
   }
   async function inspect(name, other) {
     await page.locator(".school strong").getByText(name).waitFor();

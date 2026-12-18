@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "../lib/style.css";
 import "../lib/dashboard.css";
+import "../lib/premium.css";
 import Head from "next/head";
 export default function App({ Component, pageProps }: any) {
   return (

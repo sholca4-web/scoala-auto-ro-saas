@@ -1,3 +1,4 @@
+import { Owner, Grid, Verify } from "../lib/Owner";
 import { Finder, clean } from "../lib/finder";
 import { Print, Editor } from "../lib/documents";
 import { useState, useEffect } from "react";
@@ -95,6 +96,7 @@ export default function Home() {
     data: d,
     user,
     login,
+    challenge,
     choices,
     busy,
     switchSchool,
@@ -150,6 +152,15 @@ export default function Home() {
       AutoPilot <em>PRO</em>
     </div>
   );
+  const [signup, register] = useState(false),
+    [compact, collapse] = useState(false);
+  if (challenge)
+    return (
+      <div className="login">
+        {logo}
+        <Verify id={challenge} done={() => login()} cancel={logout} />
+      </div>
+    );
   if (!user)
     return (
       <div className="login">
@@ -183,6 +194,22 @@ export default function Home() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
+                if (signup) {
+                  db!.auth
+                    .signUp({
+                      email: String(f.get("email")),
+                      password: String(f.get("password")),
+                      options: { emailRedirectTo: location.origin },
+                    })
+                    .then(({ error }) => {
+                      notice(
+                        error?.message ||
+                          "Verifică e-mailul pentru confirmare, apoi conectează-te.",
+                      );
+                      if (!error) register(false);
+                    });
+                  return;
+                }
                 login(String(f.get("email")), String(f.get("password"))).catch(
                   (e) => notice(e.message),
                 );
@@ -197,7 +224,18 @@ export default function Home() {
               />
 
               <button disabled={busy} className="primary">
-                Autentificare
+                {signup ? "Creează cont" : "Autentificare"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  register(!signup);
+                  notice("");
+                }}
+              >
+                {signup
+                  ? "Înapoi la autentificare"
+                  : "Am invitație · Creează cont"}
               </button>
               <p>{error}</p>
             </form>
@@ -247,6 +285,13 @@ export default function Home() {
   const ready = d.students.filter((s) => complete(d, s.id)).length,
     total = d.students.length;
   const alerts = [
+    ...d.licenses
+      .filter((l) => l.status !== "suspended")
+      .map((l) => [
+        "Licență",
+        d.schools.find((s) => s.school_id === l.school_id)?.name,
+        l.expires_at?.slice(0, 10),
+      ]),
     ...d.vehicles.flatMap((v) =>
       ["itp", "rca", "casco", "vignette", "tachograph"].map((k) => [
         k.toUpperCase(),
@@ -623,31 +668,7 @@ export default function Home() {
     [Wallet, "Încasări totale", money(income), 5],
   ];
   function table(head: string[], rows: any[][]) {
-    return (
-      <div className="scroll">
-        <table>
-          <thead>
-            <tr>
-              {head.map((h) => (
-                <th key={h}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={i}>
-                {r.map((v, j) => (
-                  <td data-label={head[j]} key={j}>
-                    {v}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {!rows.length && <p>Nu există înregistrări.</p>}
-      </div>
-    );
+    return <Grid head={head} rows={rows} key={head.join("|")} />;
   }
   const minutes = new Map<string, number>();
   for (const l of d.lessons)
@@ -695,7 +716,14 @@ export default function Home() {
     });
   return (
     <>
-      <div className="app">
+      <div
+        className={compact ? "app compact" : "app"}
+        style={
+          role !== "owner" && school.brand_color
+            ? ({ "--accent": school.brand_color } as any)
+            : undefined
+        }
+      >
         {drawer && <div className="backdrop" onClick={() => toggle(false)} />}
         <aside className={drawer ? "show" : ""}>
           {logo}
@@ -762,6 +790,14 @@ export default function Home() {
         </aside>
         <main>
           <div className="top">
+            <button
+              className="compactToggle"
+              aria-label="Restrânge sau extinde bara laterală"
+              aria-expanded={!compact}
+              onClick={() => collapse(!compact)}
+            >
+              <Menu />
+            </button>
             <button
               aria-label="Deschide meniul"
               className="mobile"
@@ -1476,6 +1512,7 @@ export default function Home() {
                           address: ["Adresă"],
                           arr_number: ["Autorizație ARR"],
                           buffer_minutes: ["Pauză în minute", "number"],
+                          brand_color: ["Culoare școală", "color"],
                           logo_path: ["URL logo", "url", true],
                           stamp_path: ["URL ștampilă", "url", true],
                           contract_text: ["Clauze contract", "text", true],
@@ -1531,30 +1568,7 @@ export default function Home() {
                 )}
               </section>
             )}
-            {p === 9 && (
-              <section>
-                {table(
-                  [
-                    "Școală",
-                    "Status",
-                    "Expirare",
-                    "Instructori",
-                    "Vehicule",
-                    "",
-                  ],
-                  d.licenses.map((l) => [
-                    d.schools.find((s) => s.school_id === l.school_id)?.name,
-                    l.status,
-                    l.expires_at.slice(0, 10),
-                    l.max_instructors,
-                    l.max_vehicles,
-                    <button onClick={() => open(accountForm(l, () => sync()))}>
-                      Modifică
-                    </button>,
-                  ]),
-                )}
-              </section>
-            )}
+            {p === 9 && <Owner d={d} sync={() => sync()} open={open} />}
           </div>
         </main>
         {finder && (

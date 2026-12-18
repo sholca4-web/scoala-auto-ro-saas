@@ -1,4 +1,4 @@
-import { get, set, update } from "idb-keyval";
+import { get, set } from "idb-keyval";
 export type Row = Record<string, any>;
 export type Data = Record<string, Row[]>;
 export const tables =
@@ -154,13 +154,52 @@ export function apply(data: Data, ops: Op[]) {
   }
   return next;
 }
-export const read = (key: string) => get(key);
-export const write = (key: string, state: any) => set(key, state);
+
+async function deviceKey(scope: string): Promise<CryptoKey> {
+  const id = "device:" + scope.split(":")[1];
+  return navigator.locks.request(id, async () => {
+    const existing = await get(id);
+    if (existing) return existing;
+    const k = await crypto.subtle.generateKey(
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
+    await set(id, k);
+    return k;
+  });
+}
+const bytes = (s: string) => new TextEncoder().encode(s);
+export async function write(key: string, state: any) {
+  if (!key.startsWith("auto:")) return set(key, state);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: bytes(key) },
+    await deviceKey(key),
+    bytes(JSON.stringify(state)),
+  );
+  await set(key, { iv, cipher });
+}
+export async function read(key: string) {
+  const s = await get(key);
+  if (!s?.cipher) {
+    if (s && key.startsWith("auto:")) await write(key, s);
+    return s;
+  }
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: s.iv, additionalData: bytes(key) },
+    await deviceKey(key),
+    s.cipher,
+  );
+  return JSON.parse(new TextDecoder().decode(plain));
+}
 export async function enqueue(key: string, ops: Op[], local: boolean) {
-  await update(key, (s) => ({
+  const s = await read(key);
+  const next = {
     ...s,
     data: apply(s.data, ops),
     queue: local ? s.queue : [...s.queue, ops],
-  }));
-  return read(key);
+  };
+  await write(key, next);
+  return next;
 }

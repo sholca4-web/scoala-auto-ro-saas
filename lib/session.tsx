@@ -38,6 +38,7 @@ async function memberships() {
   return list;
 }
 export function useSession() {
+  const [challenge, ask] = useState("");
   const [choices, setChoices] = useState<Row[]>([]),
     [busy, setBusy] = useState(false),
     inFlight = useRef(false);
@@ -104,9 +105,13 @@ export function useSession() {
         }
       }
       const result = empty();
+      if (u.role === "owner") {
+        result.receipts = [];
+        result.admin_invites = [];
+      }
       await Promise.all(
         (u.role === "owner"
-          ? ["schools", "licenses"]
+          ? ["schools", "licenses", "receipts", "audit", "admin_invites"]
           : Object.keys(result)
         ).map(async (t) => {
           for (let i = 0; ; i += 1000) {
@@ -114,7 +119,7 @@ export function useSession() {
               .from(t)
               .select(
                 t === "licenses"
-                  ? "school_id,status,max_vehicles,max_instructors,expires_at,grace_until"
+                  ? "school_id,status,max_vehicles,max_instructors,expires_at,grace_until,archived_status"
                   : "*",
               );
             if (u.school) q = q.eq("school_id", u.school);
@@ -149,7 +154,11 @@ export function useSession() {
         }
       }
       const fresh = { data: result, queue: [], user: u, checkedAt: Date.now() };
-      await write(u.key, fresh);
+      if (u.school) await write(u.key, fresh);
+      else {
+        const { del } = await import("idb-keyval");
+        await del(u.key);
+      }
       display(fresh);
     });
   }
@@ -201,6 +210,18 @@ export function useSession() {
       setUser(s.user);
       return;
     }
+    const level = await db.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (level.error) throw level.error;
+    if (level.data.nextLevel === "aal2" && level.data.currentLevel !== "aal2") {
+      const factors = await db.auth.mfa.listFactors();
+      const id = factors.data?.totp[0]?.id;
+      if (!id) throw Error("Factor indisponibil");
+      ask(id);
+      return;
+    }
+    ask("");
+    const accepted = await db.rpc("accept_admin");
+    if (accepted.error) throw accepted.error;
     const list = await memberships();
     setChoices(list);
     const choice =
@@ -315,6 +336,7 @@ export function useSession() {
     data,
     user,
     login,
+    challenge,
     choices,
     busy,
     switchSchool: () => {

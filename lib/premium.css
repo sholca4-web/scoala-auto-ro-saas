@@ -1,0 +1,257 @@
+.compactToggle {
+  display: none;
+}
+@media (min-width: 1151px) {
+  .compactToggle {
+    display: inline-flex;
+  }
+  .compact aside {
+    transform: translateX(-100%);
+  }
+  .compact main {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .owner section {
+    animation: appear 0.24s ease-out;
+  }
+  .months i {
+    transition: height 0.25s;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}
+button.sorter {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  min-height: 0;
+  background: none;
+  text-transform: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.gridtools {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.gridtools summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  width: fit-content;
+}
+.gridtools input:not([type="checkbox"]) {
+  max-width: 250px;
+  margin: 10px;
+}
+.gridtools label {
+  display: inline-flex;
+  align-items: center;
+  margin: 5px;
+}
+.gridtools input[type="checkbox"] {
+  width: 17px;
+}
+.owner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.counts button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  text-align: left;
+  color: var(--muted);
+}
+.counts b {
+  grid-column: 1/-1;
+  color: var(--ink);
+  font-size: 30px;
+}
+.counts svg {
+  color: var(--accent);
+}
+.counts button:nth-child(2) svg {
+  color: #17ae89;
+}
+.counts button:nth-child(3) svg {
+  color: #eaa333;
+}
+.counts button:nth-child(4) svg {
+  color: #ea6578;
+}
+.counts button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.revenue {
+  background:
+    radial-gradient(ellipse at 92% -20%, #7458ed, transparent 65%),
+    linear-gradient(112deg, #161938, #33277c);
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 30px;
+  border-radius: 20px;
+}
+.revenue small,
+.revenue span {
+  color: #dddafa;
+}
+.revenue h2 {
+  color: white;
+  font-size: 30px;
+  margin: 9px 0;
+}
+.revenue button {
+  color: white;
+  background: #ffffff16;
+  padding: 6px;
+  margin-top: 8px;
+}
+.months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 30px,
+    #ffffff15 30px 31px
+  );
+}
+.months button {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  height: 124px;
+  background: none;
+  color: #d9d4ff;
+  padding: 4px 0;
+  gap: 8px;
+}
+.months i {
+  display: block;
+  width: 52%;
+  max-width: 32px;
+  background: #a49bf6;
+  border-radius: 6px 6px 0 0;
+}
+.months button[aria-pressed="true"],
+.months button:hover {
+  background: #ffffff18;
+  color: white;
+}
+.months button[aria-pressed="true"] i {
+  background: #5deada;
+}
+.ownerTabs,
+.ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ownerTabs button,
+.ops button {
+  padding: 10px;
+  font-size: 13px;
+}
+.ownerTabs button[aria-pressed="true"],
+.ops button {
+  background: var(--soft);
+  color: var(--accent);
+}
+.owner section {
+  margin: 0;
+  min-width: 0;
+}
+.owner .ops select {
+  width: auto;
+  margin-left: auto;
+}
+.owner td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.owner h3 {
+  margin: 16px 0;
+}
+.owner .ops button {
+  font-size: 12px;
+  padding: 6px;
+}
+.owner .ops button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+@media (max-width: 820px) {
+  .counts {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .counts button {
+    padding: 12px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .counts b {
+    font-size: 23px;
+  }
+  .revenue {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 16px;
+  }
+  .months button {
+    font-size: 10px;
+  }
+  .ownerTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ownerTabs button {
+    justify-content: start;
+    padding: 7px;
+  }
+  .owner section {
+    padding: 12px;
+  }
+  .owner td .ops {
+    justify-content: end;
+  }
+}
+.revenue > div:first-child > div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+.revenue > div:first-child button {
+  margin: 0;
+  width: 32px;
+  height: 32px;
+}
+.ownerTabs button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px currentColor;
+}

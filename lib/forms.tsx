@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Row, uid } from "./data";
+import { Row, uid, date } from "./data";
 import { db } from "./session";
 import { X } from "lucide-react";
 export type Form = {
@@ -104,11 +104,25 @@ export function accountForm(
   reload: () => Promise<any>,
 ): Form {
   return {
+    extra: !edit ? (
+      <p>
+        Invitația este valabilă 7 zile. Transmite administratorului linkul
+        aplicației. Va folosi adresa indicată și va confirma e-mailul.
+      </p>
+    ) : null,
     title: edit ? "Licență" : "Școală nouă",
-    initial: { ...edit, expires_at: edit?.expires_at.slice(0, 10) },
+    initial: {
+      ...edit,
+      grace_until: edit?.grace_until?.slice(0, 10),
+      expires_at: edit?.expires_at.slice(0, 10) ?? date(14),
+    },
     fields: {
       ...(!edit
-        ? { title: ["Școala"], admin_id: ["UUID administrator Auth"] }
+        ? {
+            title: ["Școala"],
+            mail: ["E-mail administrator", "email"],
+            trial: ["Probă gratuită • 14 zile (înlocuiește data)", "checkbox"],
+          }
         : {
             status: [
               "Stare",
@@ -143,14 +157,16 @@ export function accountForm(
         )
           .map((n) => n.toString(16).padStart(2, "0"))
           .join("");
-        const { error } = await db!.rpc("provision", {
+        const { error } = await db!.rpc("provision_email", {
           s: uid(),
           title: v.title,
-          admin_id: v.admin_id,
+          mail: v.mail,
           secret_hash: "\\x" + hash,
           people: v.max_instructors,
           cars: v.max_vehicles,
-          expiry: v.expires_at,
+          expiry: v.trial
+            ? new Date(Date.now() + 14 * 86400000).toISOString()
+            : v.expires_at,
         });
         if (error) throw error;
         prompt("Salvează cheia acum", secret);

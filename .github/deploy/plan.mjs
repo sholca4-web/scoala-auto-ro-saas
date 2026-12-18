@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-const base = ["20261218084539", "20261218084559", "20261218084627"];
+const base = [
+  "20261218084539",
+  "20261218084559",
+  "20261218084627",
+  "20261218111309",
+];
 const hash = (text) => createHash("sha256").update(text).digest("hex");
 export function files() {
   const dir = "supabase/migrations/";
