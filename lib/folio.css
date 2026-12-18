@@ -240,7 +240,7 @@
   height: 9mm;
 }
 .folio table.road tr:nth-child(n + 3) td {
-  height: 7.6mm;
+  height: 7.9mm;
   padding: 0;
   font-size: 6.7pt;
 }
@@ -368,5 +368,19 @@
   }
 }
 .folio table.road.compactRoad tr:nth-child(n + 3) td {
-  height: 3.8mm;
+  height: 3.95mm;
+}
+.folio .leaf:has(.road) {
+  padding: 8mm 7mm;
+}
+.folio .enrolRequest {
+  padding-top: 12mm;
+  font:
+    11.5pt/1.85 "Times New Roman",
+    serif;
+  overflow-wrap: anywhere;
+}
+.folio .enrolRequest b {
+  text-indent: 0;
+  max-width: 100%;
 }

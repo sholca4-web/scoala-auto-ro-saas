@@ -434,6 +434,29 @@ function booklet(d: Data, m: Model, recording: string) {
   do {
     pages.push(<></>);
   } while (pages.length % 4);
+  pages[pages.length - 1] = (
+    <div className="enrolRequest">
+      <div style={{ fontFamily: "Arial" }}>
+        <b>{line(h.name, 65)}</b>
+        <br />
+        Nr. {line("", 24)} din {line("", 34)}
+      </div>
+      <center style={{ margin: "15mm auto 9mm", fontSize: "13pt" }}>
+        <b>Cerere</b>
+      </center>
+      <div style={{ textIndent: "10mm" }}>Subsemnatul(a) {line(name, 79)},</div>
+      cu domiciliul în localitatea {line(a.city, 76)},<br />
+      str. {line(a.street || (!a.city && c.address) || "", 55)}, nr.{" "}
+      {line(a.house, 10)}, bl. {line(a.block, 10)}, ap. {line(a.flat, 10)},
+      <br />
+      județul {line(a.county, 33)}, adresez această cerere societății
+      dumneavoastră, pentru a fi înscris(ă) la cursuri în vederea obținerii
+      permisului de conducere categoria {line(s.category, 12)}.
+      <div style={{ marginTop: "16mm", textAlign: "center" }}>
+        Data {line("", 30)}　　Semnătura {line("", 40)}
+      </div>
+    </div>
+  );
   return pages;
 }
 function ExamHeader({ county, count }: { county?: string; count: number }) {

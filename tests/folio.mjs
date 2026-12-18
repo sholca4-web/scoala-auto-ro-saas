@@ -73,6 +73,12 @@ try {
   await p.locator(".examhead colgroup").waitFor({ state: "attached" });
   assert(Math.abs((await cell.boundingBox()).width - after.width) < 1);
   await pick(3);
+  assert.equal(
+    await p
+      .locator('[data-pages="8-1"] .leaf:first-child .enrolRequest')
+      .count(),
+    1,
+  );
   const road = p.locator("table.road").first();
   assert.equal(await road.locator("tr").count(), 22);
   const boxes = await road
