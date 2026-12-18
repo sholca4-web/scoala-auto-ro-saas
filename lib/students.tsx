@@ -21,13 +21,35 @@ export function studentForm(
   save: (...ops: Op[]) => any,
   instructors: Row,
   s?: Row,
+  afterSave?: (id: string) => void,
+  group?: Row,
 ): Form {
   const ident = d.identities.find((x) => x.student_id === s?.id);
   const id = s?.id || uid();
   const fields: Row = {
     given_name: ["Prenume"],
     surname: ["Nume"],
-    registration: ["Nr. înregistrare"],
+    registration: ["Nr. intern elev"],
+    cohort_id: [
+      "Serie și grupă",
+      Object.fromEntries(
+        (d.cohorts || []).map((g) => [
+          g.id,
+          g.year +
+            " • " +
+            g.series +
+            " / " +
+            g.name +
+            " • " +
+            g.category +
+            " • " +
+            g.starts +
+            " – " +
+            g.ends,
+        ]),
+      ),
+      true,
+    ],
     category: ["Categorie", categories],
     course_type: ["Tip curs"],
     instructor_id: ["Instructor", instructors, true],
@@ -46,17 +68,104 @@ export function studentForm(
     issued_on: ["Data emiterii", "date", true],
     expires_on: ["Expirare CI", "date", true],
   };
+  const details: Row = {
+    previous: ["Nume anterior"],
+    father: ["Prenume tată"],
+    mother: ["Prenume mamă"],
+    sex: ["Sex", options(["M", "F"])],
+    birth: ["Data nașterii", "date"],
+    birthCountry: ["Țara nașterii"],
+    birthCounty: ["Județ naștere"],
+    birthCity: ["Localitate naștere"],
+    citizenship: ["Cetățenie"],
+    idType: ["Tip act"],
+    county: ["Județ / sector"],
+    city: ["Localitate"],
+    street: ["Stradă"],
+    house: ["Nr."],
+    block: ["Bloc"],
+    stairs: ["Scara"],
+    floor: ["Etaj"],
+    flat: ["Apartament"],
+    country: ["Țara domiciliului"],
+    studies: ["Studii"],
+    job: ["Ocupație"],
+    work: ["Loc de muncă"],
+    workPhone: ["Telefon serviciu"],
+    reason: [
+      "Motivul emiterii",
+      options(["Obținere permis", "Adăugare categorie", "Permis nou"]),
+    ],
+    license: ["Permis", options(["Nu am posedat", "Anulat", "Dețin permis"])],
+    prior: ["Categorii deținute"],
+    permitNo: ["Nr. permis"],
+    permitBy: ["Eliberat de"],
+    permitDate: ["Data permisului", "date"],
+    cancelYear: ["An anulare", "number"],
+    ren: ["Nr. Registrul Electronic Național"],
+    registerDate: ["Data completării registrului", "date"],
+    contractDate: ["Data contractului", "date"],
+    addNo: ["Act adițional nr."],
+    addDate: ["Data actului", "date"],
+    price: ["Tarif contract (lei)", "number"],
+    parts: ["Nr. rate", "number"],
+    fuel: ["Carburant", options(["inclus", "neinclus"])],
+    weeks: ["Durata minimă (săptămâni)", "number"],
+    testDate: ["Test legislație • data", "date"],
+    points: ["Răspunsuri corecte", "number"],
+    practical: ["Evaluare practică • puncte", "number"],
+    examDate: ["Data examenului", "date"],
+    examCounty: ["Județ examinare"],
+    instructorCert: ["Atestat instructor / valabilitate"],
+  };
   return {
+    afterSave: afterSave ? () => afterSave(id) : undefined,
+    sections: {
+      given_name: "Elev și înscriere",
+      cnp: "Act de identitate și contact",
+      previous: "Date personale",
+      county: "Domiciliu",
+      reason: "Permis de conducere",
+      ren: "Registru, contract și evaluări",
+      medical: "Verificarea dosarului",
+    },
+    onField: (form, k, value) => {
+      const g = d.cohorts?.find((x) => x.id === value);
+      if (k === "cohort_id" && g) {
+        (form.elements.namedItem("category") as HTMLSelectElement).value =
+          g.category;
+        (form.elements.namedItem("instructor_id") as HTMLSelectElement).value =
+          g.instructor_id || "";
+      }
+    },
     extra: <Scan />,
     title: s ? "Fișă elev" : "Elev nou",
     initial: {
       target_minutes: 1800,
+      studentKey: id,
       status: "inscris",
       category: "B",
       course_type: "Standard",
-      registration: String(d.students.length + 1),
+      registration: String(
+        1 +
+          d.students.reduce(
+            (max, x) =>
+              /^\d+$/.test(x.registration) &&
+              Number.isSafeInteger(+x.registration)
+                ? Math.max(max, +x.registration)
+                : max,
+            0,
+          ),
+      ),
+      cohort_id: group?.id,
+      ...(group
+        ? { category: group.category, instructor_id: group.instructor_id }
+        : {}),
+      idType: "CI",
+      ...(!s ? { contractDate: date() } : {}),
       ...s,
       ...ident,
+      ...ident?.details,
       ...Object.fromEntries(
         d.documents
           .filter((x) => x.student_id === id)
@@ -69,6 +178,12 @@ export function studentForm(
     fields: {
       ...fields,
       ...ci,
+      ...Object.fromEntries(
+        Object.entries(details).map(([k, [label, type]]) => [
+          k,
+          [label, type || "text", true],
+        ]),
+      ),
       ...Object.fromEntries(
         Object.keys(docs).flatMap((k) => [
           [k, [docs[k], "checkbox", true]],
@@ -83,6 +198,44 @@ export function studentForm(
         d.students.some((x) => x.id !== id && x.registration === v.registration)
       )
         throw Error("Număr de înregistrare deja folosit");
+      const g = d.cohorts?.find((x) => x.id === v.cohort_id);
+      if (
+        g &&
+        (g.category !== v.category ||
+          d.students.filter(
+            (x) => !x.archived && x.id !== id && x.cohort_id === g.id,
+          ).length >= g.capacity)
+      )
+        throw Error("Verifică grupa, categoria și locurile disponibile.");
+      if (v.expires_on && v.issued_on && v.expires_on < v.issued_on)
+        throw Error("Verifică valabilitatea actului.");
+      if (
+        !v.address ||
+        (v.address === ident?.address &&
+          [
+            "county",
+            "city",
+            "street",
+            "house",
+            "block",
+            "stairs",
+            "floor",
+            "flat",
+          ].some((k) => v[k] !== (ident?.details?.[k] ?? null)))
+      )
+        v.address =
+          [
+            v.county,
+            v.city,
+            v.street,
+            v.house,
+            v.block,
+            v.stairs,
+            v.floor,
+            v.flat,
+          ]
+            .filter(Boolean)
+            .join(", ") || null;
       const pick = (map: Row) =>
         Object.fromEntries(Object.keys(map).map((k) => [k, v[k]]));
       return save(
@@ -99,6 +252,7 @@ export function studentForm(
             revision: ident?.revision,
             student_id: id,
             ...pick(ci),
+            details: pick(details),
           },
         },
         ...Object.keys(docs).map((kind) => {

@@ -12,3 +12,4 @@ trap 'kill "$server" 2>/dev/null || true' EXIT
 curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3000/ -o /dev/null
 npm run test:ui
 npm run test:design
+node tests/folio.mjs

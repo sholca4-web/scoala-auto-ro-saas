@@ -9,13 +9,17 @@ export type Form = {
   submit: (v: Row) => any;
   extra?: any;
   button?: string;
+  toolbar?: any;
+  sections?: Row;
+  onField?: (form: HTMLFormElement, key: string, value: string) => void;
+  afterSave?: () => void;
 };
 export function Dialog({ form, close }: { form: Form; close: () => void }) {
   const [error, set] = useState(""),
     [busy, wait] = useState(false);
   return (
     <div className="shade">
-      <section className="modal">
+      <section className={form.sections ? "modal enroll" : "modal"}>
         <header>
           <h2>{form.title}</h2>
           <button onClick={close}>
@@ -23,6 +27,10 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
           </button>
         </header>
         <form
+          onChange={(e) => {
+            const el = e.target as unknown as HTMLInputElement;
+            form.onField?.(e.currentTarget, el.name, el.value);
+          }}
           onSubmit={async (e) => {
             e.preventDefault();
             const v: Row = {};
@@ -44,6 +52,8 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
             try {
               await form.submit(v);
               close();
+              if ((e.nativeEvent as SubmitEvent).submitter?.id === "savePrint")
+                form.afterSave?.();
             } catch (e: any) {
               set(e.message);
             } finally {
@@ -51,49 +61,63 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
             }
           }}
         >
+          {form.toolbar}
           <div className="fields">
             {Object.entries(form.fields).map(
               ([k, [label, type = "text", optional]]) => (
-                <label key={k}>
-                  {label}
-                  {typeof type === "object" ? (
-                    <select
-                      name={k}
-                      required={!optional}
-                      defaultValue={form.initial?.[k] || ""}
-                    >
-                      <option value="">Alege…</option>
-                      {Object.entries(type).map(([id, name]) => (
-                        <option key={id} value={id}>
-                          {String(name)}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      name={k}
-                      type={type}
-                      required={!optional && type !== "checkbox"}
-                      step={type === "number" ? "any" : undefined}
-                      defaultChecked={
-                        type === "checkbox" ? form.initial?.[k] : undefined
-                      }
-                      defaultValue={
-                        type === "checkbox"
-                          ? undefined
-                          : (form.initial?.[k] ?? "")
-                      }
-                    />
-                  )}
-                </label>
+                <div key={k} style={{ display: "contents" }}>
+                  {form.sections?.[k] && <h3>{form.sections[k]}</h3>}
+                  <label>
+                    {label}
+                    {form.sections && !optional && type !== "checkbox" && (
+                      <b style={{ color: "#d04751" }}> *</b>
+                    )}
+                    {typeof type === "object" ? (
+                      <select
+                        name={k}
+                        required={!optional}
+                        defaultValue={form.initial?.[k] || ""}
+                      >
+                        <option value="">Alege…</option>
+                        {Object.entries(type).map(([id, name]) => (
+                          <option key={id} value={id}>
+                            {String(name)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        name={k}
+                        type={type}
+                        required={!optional && type !== "checkbox"}
+                        step={type === "number" ? "any" : undefined}
+                        defaultChecked={
+                          type === "checkbox" ? form.initial?.[k] : undefined
+                        }
+                        defaultValue={
+                          type === "checkbox"
+                            ? undefined
+                            : (form.initial?.[k] ?? "")
+                        }
+                      />
+                    )}
+                  </label>
+                </div>
               ),
             )}
           </div>
           {form.extra}
           {error && <p role="alert">{error}</p>}
-          <button disabled={busy} className="primary">
-            {form.button || "Salvează"}
-          </button>
+          <div className="saveOps">
+            <button disabled={busy} className="primary">
+              {form.button || "Salvează"}
+            </button>
+            {form.afterSave && (
+              <button disabled={busy} id="savePrint" className="secondary">
+                Salvează și tipărește
+              </button>
+            )}
+          </div>
         </form>
       </section>
     </div>

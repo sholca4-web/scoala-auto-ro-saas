@@ -1,0 +1,1115 @@
+import { useState, useRef } from "react";
+import { Data, Row } from "./data";
+import { full, missing } from "./students";
+import { days, subjects, groupPapers } from "./groups";
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const cells = (arr: any[]) => arr.map((x, i) => <td key={i}>{x}</td>);
+const rows = (n: number, m: number) =>
+  range(n).map((i) => <tr key={i}>{cells(range(m).map(() => ""))}</tr>);
+const dt = (s?: string) =>
+  s ? s.slice(0, 10).split("-").reverse().join(".") : "";
+const line = (x: any, w = 20) => (
+  <b
+    style={{
+      display: "inline-block",
+      minWidth: w + "mm",
+      borderBottom: "1px dotted",
+      textAlign: "center",
+    }}
+  >
+    {x ?? " "}
+  </b>
+);
+const box = (checked = false) => (checked ? "☒" : "☐");
+const plan = `AM – 2 24 14 2 4 2 2 8 8
+A1 a) 3 12 7 1 2 1 1 20 40
+A1 b) 3 24 14 2 4 2 2 10 20
+A1 c) 4 24 14 2 4 2 2 26 60
+A2 d) 3 12 7 1 2 1 1 20 40
+A2 e) 3 24 14 2 4 2 2 10 20
+A2 f) 4 24 14 2 4 2 2 26 60
+A g) 3 12 7 1 2 1 1 20 40
+A h) 3 24 14 2 4 2 2 10 20
+A i) 4 24 14 2 4 2 2 26 60
+B1 – 4 24 14 2 4 2 2 30 300
+B – 4 24 14 2 4 2 2 30 300
+C1 j) 6 60 15 5 20 2 18 30 200
+C j) 7 60 15 5 20 2 18 30 200
+C k) 6 50 5 5 20 2 18 36 250
+C l) 5 50 5 5 20 2 18 30 200
+D1 k) 7 72 14 10 22 6 20 40 250
+D k) 8 72 14 10 22 6 20 50 350
+D m) 5 46 10 5 15 6 10 25 200
+D n) 4 46 10 5 15 6 10 20 150
+BE – +1 10 2 1 5 - 2 10 50
+C1E – +1 10 2 1 5 - 2 10 100
+CE – +2 10 2 1 5 - 2 10 100
+D1E – +1 10 2 1 5 - 2 6 60
+DE – +2 10 2 1 5 - 2 6 60
+TR – 6 54 14 10 10 2 18 36 250
+TB – 11 122 14 56 16 6 30 60 600
+TV – 11 122 14 56 16 6 30 60 600`;
+function Schedule({ g }: { g: Row }) {
+  return (
+    <>
+      <center>
+        <b>
+          ORARUL
+          <br />
+          pentru pregătirea teoretică
+        </b>
+      </center>
+      <table>
+        <tbody>
+          <tr>
+            <th rowSpan={3}>Zilele</th>
+            <th colSpan={10}>Disciplina</th>
+          </tr>
+          <tr>
+            {subjects.map((s) => (
+              <th key={s} colSpan={2}>
+                {s}
+              </th>
+            ))}
+          </tr>
+          <tr>
+            {cells(range(10).map((i) => (i % 2 ? "La ora" : "De la ora")))}
+          </tr>
+          {days.map((day, i) => (
+            <tr key={day}>
+              {cells([
+                day,
+                ...subjects.flatMap(
+                  (_, j) => g.timetable?.["t" + i + j]?.split("-") || ["", ""],
+                ),
+              ])}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+function Theory() {
+  const sub = ["Nr. ore", "Data", "Semnătură profesor"];
+  return (
+    <>
+      <center>
+        <b>Pregătirea teoretică</b>
+      </center>
+      <table className="theoryGrid">
+        <tbody>
+          <tr>
+            {[0, 1, 3].map((i) => (
+              <th key={i} colSpan={3}>
+                {subjects[i]}
+              </th>
+            ))}
+          </tr>
+          <tr>{cells([...sub, ...sub, ...sub])}</tr>
+          {rows(7, 9)}
+          <tr>
+            {cells(["", "", ""])}
+            {[0, 1].map((i) => (
+              <td key={i} colSpan={3}>
+                Total ore ………
+              </td>
+            ))}
+          </tr>
+          <tr>
+            {cells(["", "", ""])}
+            {[2, 4].map((i) => (
+              <th key={i} colSpan={3}>
+                {subjects[i]}
+              </th>
+            ))}
+          </tr>
+          <tr>{cells(["", "", "", ...sub, ...sub])}</tr>
+          {rows(14, 9)}
+          <tr>
+            {cells(["", "", ""])}
+            {[0, 1].map((i) => (
+              <td key={i} colSpan={3}>
+                Total ore ………
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      <center>
+        <b>Rezultate obținute la testele de verificare a cunoștințelor</b>
+      </center>
+      <table>
+        <tbody>
+          <tr>
+            {cells(
+              Array(2)
+                .fill([
+                  "Data",
+                  "Disciplina",
+                  "Punctaj (nota)",
+                  "Semnătură profesor",
+                ])
+                .flat(),
+            )}
+          </tr>
+          {rows(4, 8)}
+        </tbody>
+      </table>
+    </>
+  );
+}
+function record(d: Data, id: string, blank: boolean) {
+  const s: Row = blank ? {} : d.students.find((x) => x.id === id) || {},
+    c: Row = d.identities.find((x) => x.student_id === s.id) || {},
+    a: Row = c.details || {},
+    g: Row = d.cohorts?.find((x) => x.id === s.cohort_id) || {},
+    h: Row = blank ? {} : d.schools[0] || {},
+    b: Row = h.paperwork || {},
+    teacher =
+      !blank && s.instructor_id
+        ? d.members.find((x) => x.user_id === s.instructor_id)?.display_name
+        : undefined,
+    doc = d.printed.find(
+      (x) =>
+        x.student_id === s.id &&
+        d.series.some((y) => y.id === x.series_id && y.kind === "contract"),
+    ),
+    num = doc?.number
+      ? d.series.find((y) => y.id === doc.series_id)?.prefix + " " + doc.number
+      : "",
+    name = [s.surname, s.given_name].filter(Boolean).join(" ").toUpperCase();
+  return { s, c, a, g, h, b, teacher, num, name };
+}
+type Model = ReturnType<typeof record>;
+function booklet(d: Data, m: Model) {
+  const { s, c, a, g, h, b, teacher, num, name } = m;
+  let minutes = 0;
+  const clock = (x: string) =>
+    new Date(x).toLocaleTimeString("ro", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Bucharest",
+    });
+  const entries = d.lessons
+    .filter(
+      (x) =>
+        x.student_id === s.id && ["done", "interrupted"].includes(x.status),
+    )
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    .map((x) => {
+      const start = x.actual_start || x.starts_at,
+        end = x.actual_end || x.ends_at,
+        t = Math.round((Date.parse(end) - Date.parse(start)) / 60000);
+      minutes += t;
+      return [
+        new Date(start).toLocaleDateString("ro", {
+          timeZone: "Europe/Bucharest",
+        }),
+        (t / 60).toFixed(2),
+        clock(start),
+        clock(end),
+        x.km_start,
+        x.km_end,
+        x.km_end != null && x.km_start != null ? x.km_end - x.km_start : "",
+        (minutes / 60).toFixed(2),
+        "",
+        "",
+      ];
+    });
+  const practice = (offset: number, n: number) => (
+    <>
+      {!offset && (
+        <>
+          <center>
+            <b>EVIDENȚA EFECTUĂRII ORELOR DE INSTRUIRE PRACTICĂ</b>
+          </center>
+          <br />
+          Categoria {line(s.category)}
+          <br />
+          Instructor {line(teacher, 70)}
+        </>
+      )}
+      <table className="road">
+        <tbody>
+          <tr>
+            <th rowSpan={2}>Data</th>
+            <th rowSpan={2}>Nr. ore efectuate</th>
+            <th colSpan={2}>Durata</th>
+            <th colSpan={3}>Km. parcurși</th>
+            <th rowSpan={2}>Ore cumulat</th>
+            <th colSpan={2}>Confirmare</th>
+          </tr>
+          <tr>
+            {cells([
+              "De la ora",
+              "La ora",
+              "Km. plecare",
+              "Km. sosire",
+              "Km. total",
+              "Instructor",
+              "Cursant",
+            ])}
+          </tr>
+          {range(n).map((i) => (
+            <tr key={i}>{cells(entries[offset + i] || Array(10).fill(""))}</tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+  const pages = [
+    <div className="cover">
+      ȘCOALA DE CONDUCĂTORI AUTO
+      <br />
+      <br />
+      {line(h.name, 95)}
+      <br />
+      Autorizație A.R.R. {line(h.arr_number)} din {line(dt(b.arrDate))}
+      <center style={{ marginTop: "39mm" }}>
+        <strong style={{ fontSize: "17pt" }}>CAIETUL CURSANTULUI</strong>
+        <br />
+        <br />
+        <b>{name}</b>
+        <br />
+        <br />
+        <br />
+        Perioadă școlarizare {line(dt(g.starts))} – {line(dt(g.ends))}
+        <br />
+        <br />
+        Nr. din Registrul Electronic Național {line(a.ren)}
+        <br />
+        <br />
+        Seria {line(g.series)} Grupa {line(g.name)}
+      </center>
+    </div>,
+    <>
+      <center>
+        <b>Plan de învățământ (extras)</b>
+      </center>
+      <table className="plan">
+        <tbody>
+          <tr>
+            {["Categorii", "Mențiuni", "Durata minimă (săptămâni)"].map((t) => (
+              <th key={t} rowSpan={2}>
+                <div>{t}</div>
+              </th>
+            ))}
+            <th colSpan={6}>Pregătire teoretică</th>
+            <th colSpan={2}>Pregătire practică</th>
+          </tr>
+          <tr>
+            {["Total ore", ...subjects, "Conducere • total ore", "Km."].map(
+              (t) => (
+                <th key={t}>
+                  <div>{t}</div>
+                </th>
+              ),
+            )}
+          </tr>
+          {plan.split("\n").map((r, i) => (
+            <tr key={i}>{cells(r.split(" "))}</tr>
+          ))}
+        </tbody>
+      </table>
+      <center>
+        ACTE NECESARE PENTRU ÎNTOCMIREA DOSARULUI ÎN VEDEREA PREZENTĂRII LA
+        EXAMENUL PENTRU OBȚINEREA PERMISULUI DE CONDUCERE
+      </center>
+      {[
+        "Cerere de înscriere",
+        "Actul de identitate, în copie",
+        "Permisul de conducere, în copie, după caz",
+        "Certificat medical cu mențiunea „apt”",
+        "Document de evaluare obligatorie a capacității psihologice, în original",
+        "Declarație notarială pe proprie răspundere",
+        "Contractul de școlarizare",
+        "",
+        "",
+        "",
+      ].map((t, i) => (
+        <div style={{ fontSize: "8pt", borderBottom: "1px dotted" }} key={i}>
+          {i + 1}. {t}
+        </div>
+      ))}
+    </>,
+    <div className="detailsBook">
+      <div>
+        Școala de conducători auto
+        <br />
+        {line(h.name, 100)}
+        <br />
+        Autorizație {line(h.arr_number)} data {line(dt(b.arrDate))}
+        <br />
+        Adresa {line(h.address, 90)}
+        <br />
+        Telefon {line(b.phone)} e-mail {line(b.email)}
+        <center>
+          DIRECTOR
+          <br />
+          {b.director}
+          <br />
+          Semnătura ………………… L.S.
+        </center>
+      </div>
+      <div>
+        Cursant · Numele {line(s.surname, 70)}
+        <br />
+        Prenumele {line(s.given_name, 70)}
+        <br />
+        C.N.P. {line(c.cnp, 65)}
+        <br />
+        Adresa {line(c.address, 90)}
+        <br />
+        Telefon {line(s.phone)} e-mail {line(c.email)}
+        <br />
+        Categoria {line(s.category)}
+      </div>
+      <div>
+        Alte informații
+        <br />
+        Nr. din Registrul Electronic Național {line(a.ren)}
+        <br />
+        Nr. și data încheierii contractului de școlarizare {line(num)}{" "}
+        {line(dt(a.contractDate))}
+        <br />
+        Seria {line(g.series)} Grupa {line(g.name)}
+      </div>
+    </div>,
+    <>
+      <Schedule g={g} />
+      <div className="frame" style={{ minHeight: "19mm" }}>
+        Informații utile
+      </div>
+      {["teoretic", "practic"].map((t, i) => (
+        <div className="frame" key={t}>
+          <b>Examenul {t} susținut în cadrul școlii de conducători auto</b>
+          <br />
+          D-ul(na) {line(name, 65)} a absolvit pregătirea{" "}
+          {i ? "practică" : "teoretică"} și a obținut la examenul final un număr
+          de {line(i ? a.practical : a.points)} pct.
+        </div>
+      ))}
+      <b>Luat la cunoștință rezultat evaluare practică</b>
+      <table>
+        <tbody>
+          <tr>
+            {cells(["Cursant " + name, "Instructor auto " + (teacher || "")])}
+          </tr>
+          <tr>{cells(["Semnătura ……………", "Semnătura ……………"])}</tr>
+          <tr>
+            {cells([
+              "Managerul activității școlii de conducători auto",
+              "Director",
+            ])}
+          </tr>
+          <tr>{cells([b.manager, b.director])}</tr>
+          <tr>{cells(["Semnătura ……………", "Semnătura …………… L.S."])}</tr>
+        </tbody>
+      </table>
+    </>,
+    <Theory />,
+    practice(0, 30),
+    practice(30, 33),
+  ];
+  for (let i = 63; i < entries.length; i += 33) pages.push(practice(i, 33));
+  do {
+    pages.push(<></>);
+  } while (pages.length % 4);
+  return pages;
+}
+function ExamHeader({ county, count }: { county?: string; count: number }) {
+  return (
+    <>
+      Instituția Prefectului Județului {line(county, 38)}
+      <br />
+      Serviciul public comunitar regim permise de conducere și înmatriculare a
+      vehiculelor
+      <br />
+      Nr. ……………… din …………………
+      <table className="examhead">
+        <tbody>
+          <tr>
+            <th rowSpan={3} style={{ width: "5%" }}>
+              Nr. crt.
+            </th>
+            <th rowSpan={3}>Data programării la examen</th>
+            <th rowSpan={3} style={{ width: "19%" }}>
+              Gradul profesional, numele și prenumele lucrătorului care a primit
+              și verificat dosarul
+            </th>
+            <th colSpan={4}>Rezultatul examenului</th>
+            <th rowSpan={3}>Categoria obținută</th>
+            <th rowSpan={3}>Data obținerii categoriei</th>
+            <th rowSpan={3}>Semnătură examinator</th>
+          </tr>
+          <tr>
+            <th rowSpan={2}>Proba teoretică</th>
+            <th rowSpan={2}>Semnătură lucrător</th>
+            <th colSpan={2}>Proba practică</th>
+          </tr>
+          <tr>
+            <th>Poligon</th>
+            <th>Traseu</th>
+          </tr>
+          {range(count).map((i) => (
+            <tr key={i}>{cells([i + 1, ...Array(9).fill("")])}</tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+function digits(x: string | undefined, n: number) {
+  return (
+    <span style={{ whiteSpace: "nowrap" }}>
+      {range(n).map((i) => (
+        <span
+          style={{
+            display: "inline-block",
+            width: "4mm",
+            border: "1px solid",
+            borderTop: 0,
+            textAlign: "center",
+          }}
+          key={i}
+        >
+          {x?.[i] || " "}
+        </span>
+      ))}
+    </span>
+  );
+}
+function FormPage({ m, n }: { m: Model; n: number }) {
+  const { s, c, a, b, g, h, teacher, num, name } = m;
+  const auth = (
+    <>
+      Autorizație {line(h.arr_number)} Emitent {line(b.authority)} din{" "}
+      {line(dt(b.arrDate))} Valabilitate {line(dt(b.valid))}
+    </>
+  );
+  const ident = (
+    <>
+      {line(a.idType, 8)} seria {line(c.ci_series, 8)} nr. {line(c.ci_number)}{" "}
+      eliberat de {line(c.issuer, 31)} la data de {line(dt(c.issued_on))}
+    </>
+  );
+  if (n === 0)
+    return (
+      <div className="legal">
+        {line(h.name, 75)}
+        <br />
+        {auth}
+        <center>
+          <strong>CONTRACT DE ȘCOLARIZARE</strong>
+          <br />
+          în vederea obținerii permisului de conducere
+          <br />
+          Nr. {line(num)} din {line(dt(a.contractDate))}
+        </center>
+        <b>I. PĂRȚILE CONTRACTANTE</b>
+        <br />
+        1. {line(h.name, 70)}, reprezentată legal prin {line(b.director, 45)},
+        având funcția de {line(b.position)}, cu punct de lucru în{" "}
+        {line(h.address, 80)}, telefon/fax {line(b.phone)}, înmatriculată la
+        Registrul comerțului sub nr. {line(b.trade)}, cod unic de înregistrare{" "}
+        {line(h.cui)}, în calitate de <b>prestator servicii</b>.<br />
+        2. Dl./d-na {line(name, 48)}, fiul (fiica) lui {line(a.father)} și al
+        (a) {line(a.mother)}, nume anterior {line(a.previous)}, data nașterii{" "}
+        {line(dt(a.birth))}, domiciliu {line(c.address, 95)}, act de identitate{" "}
+        {ident}, cod numeric personal {line(c.cnp, 32)}, studii{" "}
+        {line(a.studies)}, ocupația {line(a.job)}, loc de muncă {line(a.work)},
+        tel. acasă {line(s.phone)}, tel. serviciu {line(a.workPhone)}, posesor
+        al permisului de conducere categorie/subcategorie {line(a.prior)},
+        eliberat de {line(a.permitBy)} la data de {line(dt(a.permitDate))}, în
+        calitate de <b>solicitant al școlarizării</b>.<br />
+        <b>II. OBIECTUL CONTRACTULUI</b>
+        <br />
+        Pregătirea teoretică și practică în vederea obținerii permisului de
+        conducere pentru categoria/subcategoria {line(s.category)}.<br />
+        <b>III. TERMENUL DE EXECUTARE A SERVICIILOR</b>
+        <br />
+        Școala de conducători auto va începe pregătirea teoretică la data de{" "}
+        {line(dt(g.starts))}. Durata școlarizării (teorie + practică) este de
+        minim {line(a.weeks, 8)} săptămâni, conform planului de învățământ
+        avizat de Ordin nr. 733/2013 – „Norme metodologice privind autorizarea
+        școlilor de conducători auto”.
+        <br />
+        Cursantul va susține testul de evaluare a cunoștințelor teoretice la
+        finalizarea cursului. Cursantul declarat admis va începe instruirea
+        practică, iar cel declarat respins are dreptul la reexaminare.
+        <br />
+        <b>IV. MODALITĂȚI DE PLATĂ</b>
+        <br />
+        Valoarea activității prestate este de {line(a.price)} lei, carburant{" "}
+        {line(a.fuel)}, convenită de ambele părți, plătită integral sau în{" "}
+        {line(a.parts, 8)} rate pe parcursul școlarizării.
+        <br />
+        Evidența ședințelor de instruire practică va fi ținută și justificată de
+        către instructorul auto prin foile de parcurs ale autoturismului folosit
+        la instruirea practică și confirmate de către cursant.
+        <br />
+        <b>V. OBLIGAȚIILE PĂRȚILOR</b>
+        <br />
+        Școlii de conducători auto îi revin următoarele obligații
+        {[
+          "Să înregistreze elevii înscriși în Registrul unic de înscrieri.",
+          "Să stabilească componența grupelor care alcătuiesc seriile de școlarizare.",
+          "Să transmită către A.R.R. și să înregistreze tabelele cu grupele de elevi și orarele aferente fiecărei grupe.",
+          "Să asigure pregătirea teoretică a elevilor în spații adecvate, dotate corespunzător și cu personal autorizat.",
+          "Să asigure efectuarea pregătirii practice a elevilor cu autovehicule aparținând școlii sau a unor instructori autorizați pentru pregătirea practică, cu care școala are contract, prevăzute cu dotarea corespunzătoare.",
+          "Să încheie contracte în vederea pregătirii teoretice și practice cu fiecare dintre persoanele care solicită pregătirea.",
+          "Să înmâneze fiecărui cursant un exemplar din Contractul de școlarizare și Caietul cursantului.",
+        ].map((x, i) => (
+          <div key={i}>
+            {i + 1}. {x}
+          </div>
+        ))}
+        {h.contract_text && (
+          <div style={{ whiteSpace: "pre-wrap" }}>{h.contract_text}</div>
+        )}
+        <br />
+        Prestator ……………………………　　　　 Cursant ……………………………
+      </div>
+    );
+  if (n === 1)
+    return (
+      <>
+        <ExamHeader county={a.examCounty} count={8} />
+        ȘCOALA DE CONDUCĂTORI AUTO
+        <br />
+        {line(h.name, 150)}
+        <br />
+        {auth}
+        <center>
+          <b>1. FIȘA DE ȘCOLARIZARE PENTRU CONDUCEREA AUTOVEHICULELOR</b>
+          <br />
+          Nr. {line(a.ren)} din {line(dt(a.registerDate))}
+        </center>
+        <div className="frame">
+          CNP {digits(c.cnp, 13)}
+          <br />
+          Motivul emiterii
+          {["Obținere permis", "Adăugare categorie", "Permis nou"].map(
+            (x, i) => (
+              <div key={x}>
+                　{box(a.reason === x)} EXAMEN PENTRU{" "}
+                {
+                  [
+                    "OBȚINERE PERMIS",
+                    "ADĂUGARE CATEGORIE PERMIS",
+                    "OBȚINEREA UNUI NOU PERMIS",
+                  ][i]
+                }
+              </div>
+            ),
+          )}
+          <br />
+          Numele {line(s.surname, 40)} Prenumele {line(s.given_name, 40)} Nume
+          anterior {line(a.previous, 30)}
+          <br />
+          Prenumele părinților · Tata {line(a.father, 32)} Mama{" "}
+          {line(a.mother, 32)} Cetățenie {line(a.citizenship)}
+          <br />
+          Sex M {box(a.sex === "M")} F {box(a.sex === "F")}　Data nașterii{" "}
+          {digits(a.birth?.replaceAll("-", ""), 8)} (an / lună / zi)
+          <br />
+          Locul nașterii · Țara {line(a.birthCountry)} jud.{" "}
+          {line(a.birthCounty)} localitatea {line(a.birthCity, 45)}
+          <br />
+          Domiciliul · jud. (sect.) {line(a.county)} localitatea{" "}
+          {line(a.city, 75)}
+          <br />
+          Str. {line(a.street || c.address, 45)} nr. {line(a.house, 8)} bl.{" "}
+          {line(a.block, 8)} sc. {line(a.stairs, 8)} etaj {line(a.floor, 8)} ap.{" "}
+          {line(a.flat, 8)}
+          <br />
+          Act de identitate {ident}
+          <br />
+          <br />
+          {box(a.license === "Nu am posedat")} Nu am posedat permis de conducere
+          <br />
+          {box(a.license === "Anulat")} Am posedat permis categoria{" "}
+          {line(a.license === "Anulat" ? a.prior : "")} anulat în anul{" "}
+          {line(a.cancelYear)}
+          <br />
+          {box(a.license === "Dețin permis")} Posed permis de conducere
+          categoria {line(a.license === "Dețin permis" ? a.prior : "")} numărul{" "}
+          {line(a.permitNo)}
+          <br />
+          eliberat de {line(a.permitBy, 55)} la data de {line(dt(a.permitDate))}
+          <br />
+          <br />
+          Telefon {line(s.phone, 45)}　　 Semnătura candidatului …………………………
+        </div>
+        <div className="frame">
+          <b>Certific autenticitatea imaginii și corectitudinea datelor</b>
+          <br />
+          Lucrător serviciul public comunitar ……………………………………… Semnătura ……………
+          <br />
+          Operator introducere date (nume și prenume) ………………………… Semnătura ……………
+          <br />
+          Chitanța reprezentând contravaloarea permisului de conducere, cu seria
+          ………… nr. …………
+          <br />
+          Taxa prestări servicii ……………………………………………………
+        </div>
+      </>
+    );
+  return (
+    <div className="request">
+      <center>
+        <strong>CERERE</strong>
+      </center>
+      <ExamHeader county={a.examCounty} count={7} />
+      <center>
+        <b>Domnule șef de serviciu,</b>
+      </center>
+      Subsemnatul/Subsemnata {line(name, 67)}, cu domiciliul/reședința/adresa în
+      localitatea {line(a.city || c.address, 65)}, județul {line(a.county)},
+      posesor/posesoare al/a actului de identitate {ident}, valabil până la data
+      de {line(dt(c.expires_on))}, nr. de telefon {line(s.phone)}, adresa de
+      e-mail {line(c.email, 40)}, solicit prezentarea la examenul pentru
+      obținerea permisului de conducere categoria {line(s.category, 9)}, ☐ cu /
+      ☐ fără exceptarea de la susținerea probei teoretice, în condițiile legii.
+      <br />
+      Menționez că pregătirea necesară susținerii acestui examen am efectuat-o
+      în cadrul Școlii de conducători auto {line(h.name, 80)}
+      <br />
+      {auth}
+      <br />
+      cu instructor auto {line(teacher, 50)} AIC {line(a.instructorCert, 55)}
+      <br />
+      Anexez dosarul de examinare.
+      <br />
+      ☐ Solicit / ☐ Nu solicit editarea permisului de conducere
+      <br />
+      Solicit examinarea teoretică în limba engleză ☐ franceză ☐ germană ☐ (în
+      cazul străinilor, al cetățenilor statelor membre ale Uniunii Europene,
+      altele decât România, al cetățenilor statelor membre ale Spațiului
+      Economic European sau ai Confederației Elvețiene).
+      <br />
+      Solicit examinarea teoretică în limba maternă maghiară ☐ germană ☐.
+      <br />
+      Declar pe propria răspundere, sub sancțiunea prevăzută de art. 326 din
+      Codul penal, că
+      <br />
+      ☐ locuiesc în mod obișnuit cel puțin 185 de zile într-un an calendaristic
+      la adresa sau adresele sus-menționată/menționate din România datorită unor
+      legături personale și profesionale ori datorită unor legături personale
+      care relevă legături strânse cu adresa/adresele respective, dacă nu am
+      legături profesionale, sau
+      <br />
+      ☐ revin periodic la adresa sus-menționată din România datorită unor
+      legături personale cu adresa respectivă, deși locuiesc alternativ în
+      locuri diferite, situate în două sau mai multe state membre ale Uniunii
+      Europene ori ale Spațiului Economic European sau în Confederația
+      Elvețiană, deoarece legăturile mele profesionale sunt într-un loc diferit
+      de cel al legăturilor personale, sau
+      <br />
+      ☐ locuiesc în mod obișnuit la adresa sus-menționată din România datorită
+      legăturilor personale cu adresa respectivă, deși locuiesc temporar și în
+      alt stat membru al Uniunii Europene ori al Spațiului Economic European sau
+      în Confederația Elvețiană, pentru îndeplinirea unei activități sau misiuni
+      cu durată determinată, sau
+      <br />
+      ☐ mă aflu la studii în România de cel puțin 6 luni și locuiesc la adresa
+      sus-menționată. Instituția de învățământ …………………………
+      <br />
+      ☐ Sunt de acord ca D.G.P.C.Î. să îmi comunice prin e-mail/SMS notificări
+      referitoare la situația personală în raport cu instituția menționată
+      anterior (de ex. ora/data/locul de întâlnire în urma programării la proba
+      practică, data până la expirarea permisului de conducere, etc.).
+      <br />
+      ☐ Sunt de acord ca S.P.C.R.P.C.I.V. să îmi prelucreze datele pentru
+      obținerea informațiilor din cazierul judiciar necesare la dosarul de
+      examinare pentru obținerea permisului de conducere. Declar pe propria
+      răspundere că nu am avut și nici nu am folosit alte nume și/sau date de
+      identificare în afara celor înscrise în prezenta cerere și îmi exprim
+      acordul pentru prelucrarea datelor cu caracter personal.
+      <br />
+      <br />
+      Semnătura ……………………………
+      <center>NOTĂ DE INFORMARE</center>
+      <div style={{ fontSize: "8pt" }}>
+        Conform prevederilor Regulamentului (UE) 2016/679 al Parlamentului
+        European și al Consiliului din 27 aprilie 2016 privind protecția
+        persoanelor fizice în ceea ce privește prelucrarea datelor cu caracter
+        personal și privind libera circulație a acestor date și de abrogare a
+        Directivei 95/46/CE (Regulamentul general privind protecția datelor)
+        beneficiați de dreptul la informare, dreptul de acces, dreptul la
+        rectificare, dreptul la ștergerea datelor, dreptul la restricționarea
+        prelucrării, dreptul la portabilitatea datelor, dreptul la opoziție,
+        precum și dreptul de a nu face obiectul unui proces decizional
+        individual automatizat, inclusiv crearea de profiluri. Pentru
+        exercitarea acestor drepturi, vă puteți adresa cu o cerere scrisă,
+        datată și semnată, la Instituția Prefectului Județului{" "}
+        {line(a.examCounty)}. Totodată, în situația încălcării drepturilor
+        prevăzute de Regulamentul (UE) 2016/679, aveți posibilitatea de a depune
+        o plângere la Autoritatea Națională de Supraveghere a Prelucrării
+        Datelor cu Caracter Personal, cu sediul în București, B-dul G-ral.
+        Gheorghe Magheru nr. 28-30, Sector 1. De asemenea fără a aduce atingere
+        posibilității de a vă adresa instanței de judecată, aveți dreptul de a
+        depune o plângere în fața unei autorități în cazul în care considerați
+        că drepturile de care beneficiați în temeiul Regulamentului (UE)
+        2016/679 v-au fost încălcate.
+      </div>
+    </div>
+  );
+}
+export const titles = [
+  "Contract de școlarizare",
+  "Fișa de școlarizare pentru conducerea autovehiculelor",
+  "Cerere de prezentare la examen",
+  "Caietul cursantului",
+  "Dosar complet • 3 formulare și caiet",
+];
+export function spreads(count: number) {
+  return range(count / 4).flatMap((i) => [
+    [count - i * 2, 1 + i * 2],
+    [2 + i * 2, count - 1 - i * 2],
+  ]);
+}
+function GroupPage({
+  d,
+  g,
+  n,
+  ids,
+  blank,
+  offset,
+  limit,
+}: {
+  d: Data;
+  g: Row;
+  n: number;
+  ids: string[];
+  blank: boolean;
+  offset: number;
+  limit: number;
+}) {
+  const head = [
+    [
+      "Nr.",
+      "Nume și prenume",
+      "Nr. registru",
+      "Categorie",
+      "Instructor",
+      "Semnătură",
+    ],
+    ["Nr.", "Cursant", ...range(10).map((i) => "Zi " + (i + 1))],
+    [],
+    ["Nr.", "Cursant", "Registru", "Categorie", "Perioadă", "Instructor"],
+    ["Nr.", "Cursant", "Registru", "De completat"],
+  ][n];
+  return (
+    <>
+      <center>
+        <strong>{groupPapers[n]}</strong>
+        <br />
+        {!blank && d.schools[0]?.name} · Seria {line(g.series)} Grupa{" "}
+        {line(g.name)} Categoria {line(g.category)}
+        <br />
+        {dt(g.starts)} – {dt(g.ends)}　Profesor {line(g.teacher, 40)}
+      </center>
+      {n === 2 || n === 3 ? <Schedule g={g} /> : null}
+      {n !== 2 && (
+        <table className="classlist">
+          <tbody>
+            <tr>
+              {head.map((h, i) => (
+                <th
+                  key={i}
+                  style={
+                    i === 0 ? { width: "6%" } : i === 1 ? { width: "25%" } : {}
+                  }
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+            {range(blank ? Math.min(limit, 30 - offset) : ids.length).map(
+              (i) => {
+                const { s, teacher, a } = record(d, ids[i], blank);
+                return (
+                  <tr key={i}>
+                    {cells([
+                      offset + i + 1,
+                      blank ? "" : full(s),
+                      ...(n === 1
+                        ? Array(10).fill("")
+                        : n === 4
+                          ? [a.ren, blank ? "" : missing(d, s) || "Complet"]
+                          : [
+                              a.ren,
+                              s.category,
+                              ...(n === 3
+                                ? [dt(g.starts) + " – " + dt(g.ends), teacher]
+                                : [teacher, ""]),
+                            ]),
+                    ])}
+                  </tr>
+                );
+              },
+            )}
+          </tbody>
+        </table>
+      )}
+      <br />
+      Responsabil ………………………………　　 Semnătură ………………………
+    </>
+  );
+}
+export function Folio({
+  d,
+  config,
+  close,
+  edit,
+  issue,
+}: {
+  d: Data;
+  config: Row;
+  close: () => void;
+  edit?: (s: Row) => void;
+  issue: (ids: string[]) => Promise<void>;
+}) {
+  const [type, setType] = useState<number>(
+      config.type ?? (config.group ? 5 : 1),
+    ),
+    [blank, empty] = useState(!!config.blank),
+    [mode, layout] = useState("both"),
+    [busy, set] = useState(false),
+    [error, msg] = useState(""),
+    [editable, allow] = useState(false),
+    [revision, reset] = useState(0);
+  const pages = useRef<HTMLDivElement>(null);
+  const ids: string[] = config.ids,
+    book = type === 3 || type === 4,
+    group = type >= 5;
+  const items = blank ? [""] : ids;
+  const example = record(d, items[0], blank);
+  const types = group ? [] : type === 4 ? [0, 1, 2, 3] : [type];
+  const limit = type === 8 ? 12 : type === 9 ? 14 : 20;
+  const need =
+    !blank &&
+    types.includes(0) &&
+    ids.filter((id) => !record(d, id, false).num);
+  async function run() {
+    if (!group && !items.length) {
+      msg("Grupa nu are elevi.");
+      return;
+    }
+    set(true);
+    msg("");
+    try {
+      if (need && need.length) {
+        if (
+          pages.current?.querySelector(".official") &&
+          Array.from(
+            pages.current.querySelectorAll<HTMLElement>(".official,.leaf"),
+          ).some(
+            (el) =>
+              el.scrollHeight > el.clientHeight + 3 ||
+              el.scrollWidth > el.clientWidth + 3,
+          )
+        )
+          throw Error("Verifică lungimea textului înainte de emitere.");
+        if (
+          !confirm(
+            "Emiți " +
+              need.length +
+              " contract(e) cu număr permanent înainte de tipărire?",
+          )
+        )
+          return;
+        await issue(need);
+      }
+      await document.fonts.ready;
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      const all = Array.from(
+        pages.current!.querySelectorAll<HTMLElement>(".leaf,.official"),
+      );
+      if (
+        all.some(
+          (el) =>
+            el.scrollHeight > el.clientHeight + 3 ||
+            el.scrollWidth > el.clientWidth + 3,
+        )
+      )
+        throw Error(
+          "Textul depășește pagina. Scurtează rubricile înainte de tipărire.",
+        );
+
+      window.print();
+    } catch (e: any) {
+      msg(e.message);
+    } finally {
+      set(false);
+    }
+  }
+  return (
+    <div className="folio" role="dialog" aria-label="Formulare pentru tipărire">
+      <div className="folioTools">
+        <div className="ops">
+          <button disabled={busy} onClick={close}>
+            ← Înapoi
+          </button>
+          <b>
+            {config.group
+              ? "Grupa " + config.group.name
+              : example.name || "Formulare"}
+          </b>
+          <select
+            aria-label="Model de tipărit"
+            value={type}
+            onChange={(e) => {
+              setType(+e.target.value);
+              msg("");
+              allow(false);
+              layout("both");
+            }}
+          >
+            {[...titles, ...(config.group ? groupPapers : [])].map((t, i) => (
+              <option value={i} key={i}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Completare"
+            disabled={!ids[0] && !config.group}
+            value={+blank}
+            onChange={(e) => {
+              empty(e.target.value === "1");
+              allow(false);
+            }}
+          >
+            <option value="0">Formulare complete (cu date)</option>
+            <option value="1">Formulare fără date</option>
+          </select>
+          {book && (
+            <select
+              aria-label="Așezare caiet"
+              value={mode}
+              onChange={(e) => layout(e.target.value)}
+            >
+              <option value="both">Broșură A4 • față-verso</option>
+              <option value="read">Pagină cu pagină • A5</option>
+              <option value="front">Manual • doar fețele</option>
+              <option value="back">Manual • doar versourile</option>
+            </select>
+          )}
+          {edit && !group && !!ids[0] && ids.length === 1 && (
+            <button
+              onClick={() => edit(d.students.find((s) => s.id === ids[0])!)}
+            >
+              Date pentru formulare
+            </button>
+          )}
+          <button onClick={() => allow(!editable)}>
+            {editable ? "Încheie editarea" : "Modifică doar exemplarul"}
+          </button>
+          <button
+            onClick={() => {
+              reset(revision + 1);
+              allow(false);
+            }}
+          >
+            Refă din fișă
+          </button>
+          <button disabled={busy} className="primary" onClick={run}>
+            Tipărește / Salvează PDF
+          </button>
+        </div>
+        <small>
+          {book && mode !== "read"
+            ? "A4 orizontal • 100% • întoarcere pe latura scurtă. "
+            : ""}
+          {type === 4 ? "Pentru duplex imprimă separat caietul. " : ""}
+          {types.includes(0)
+            ? "Contract după pagina primită. Verifică toate clauzele. "
+            : ""}
+          {editable
+            ? "Scrie direct pe pagină. Corecturile se pierd la schimbarea modelului."
+            : "Verifică rubricile libere înainte de tipărire. Modele de verificat cu autoritățile."}
+        </small>
+        {error && <p role="alert">{error}</p>}
+      </div>
+      <div
+        ref={pages}
+        className="folioPages"
+        key={[revision, type, mode, blank].join("-")}
+      >
+        {group
+          ? range(
+              type === 7
+                ? 1
+                : Math.max(1, Math.ceil((blank ? 30 : ids.length) / limit)),
+            ).map((i) => (
+              <div
+                key={i}
+                className="official"
+                contentEditable={editable ? "plaintext-only" : false}
+                suppressContentEditableWarning
+              >
+                <GroupPage
+                  d={d}
+                  g={blank ? {} : config.group}
+                  ids={ids.slice(i * limit, (i + 1) * limit)}
+                  offset={i * limit}
+                  limit={limit}
+                  n={type - 5}
+                  blank={blank}
+                />
+              </div>
+            ))
+          : items.map((id) => {
+              const model = record(d, id, blank);
+              const sheets = book ? booklet(d, model) : [];
+              const order =
+                mode === "read"
+                  ? range(sheets.length).map((i) => [i + 1])
+                  : spreads(sheets.length).filter(
+                      (_, i) =>
+                        mode === "both" || i % 2 === (mode === "back" ? 1 : 0),
+                    );
+              return (
+                <div key={id}>
+                  {types
+                    .filter((n) => n < 3)
+                    .map((n) => (
+                      <div
+                        className="official"
+                        key={n}
+                        contentEditable={editable ? "plaintext-only" : false}
+                        suppressContentEditableWarning
+                      >
+                        <FormPage m={model} n={n} />
+                      </div>
+                    ))}
+                  {order.map((pair) => (
+                    <div
+                      key={pair.join()}
+                      data-pages={pair.join("-")}
+                      className={pair.length === 2 ? "spread" : "single"}
+                    >
+                      {pair.map((i) => (
+                        <div
+                          key={i}
+                          className="leaf"
+                          contentEditable={editable ? "plaintext-only" : false}
+                          suppressContentEditableWarning
+                        >
+                          {sheets[i - 1]}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+      </div>
+    </div>
+  );
+}

@@ -39,13 +39,15 @@ export function Finder({
       n,
       q: "",
     })),
-    ...d.students.map((s) => ({
-      label: full(s),
-      info: "Elev · " + s.registration,
-      icon: Users,
-      n: 1,
-      q: s.registration,
-    })),
+    ...d.students
+      .filter((s) => !s.archived)
+      .map((s) => ({
+        label: full(s),
+        info: "Elev · " + s.registration,
+        icon: Users,
+        n: 1,
+        q: s.registration,
+      })),
     ...d.vehicles.map((v) => ({
       label: v.plate,
       info: "Vehicul · " + v.category,

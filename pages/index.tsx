@@ -1,3 +1,5 @@
+import { Groups } from "../lib/groups";
+import { Folio, titles } from "../lib/folio";
 import { Owner, Grid, Verify } from "../lib/Owner";
 import { Finder, clean } from "../lib/finder";
 import { Print, Editor } from "../lib/documents";
@@ -59,6 +61,7 @@ const sections = [
   "Setări",
   "Jurnal",
   "Școli",
+  "Grupe și serii",
 ];
 const icons = [
   LayoutDashboard,
@@ -71,10 +74,11 @@ const icons = [
   Settings,
   History,
   Building2,
+  Users,
 ];
 const access: Row = {
-  admin: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-  office: [0, 1, 2, 3, 4, 5],
+  admin: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10],
+  office: [0, 1, 2, 3, 4, 5, 10],
   instructor: [0, 1, 2, 4],
   student: [0, 1, 2, 3, 5],
   owner: [9],
@@ -109,6 +113,8 @@ export default function Home() {
     locked,
     logout,
   } = useSession();
+  const [folio, showFolio] = useState<Row>(),
+    [archive, showArchive] = useState(false);
   const [page, setPage] = useState(0),
     [form, open] = useState<Form>(),
     [mode, theme] = useState("auto"),
@@ -282,8 +288,9 @@ export default function Home() {
             (!state || l.status === state))),
     )
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
-  const ready = d.students.filter((s) => complete(d, s.id)).length,
-    total = d.students.length;
+  const active = d.students.filter((s) => !s.archived);
+  const ready = active.filter((s) => complete(d, s.id)).length,
+    total = active.length;
   const alerts = [
     ...d.licenses
       .filter((l) => l.status !== "suspended")
@@ -336,6 +343,51 @@ export default function Home() {
         );
       },
     });
+  async function allocate(ids: string[]) {
+    const todo = ids.filter(
+      (id) =>
+        !d.printed.some(
+          (x) =>
+            x.student_id === id &&
+            d.series.some((y) => y.id === x.series_id && y.kind === "contract"),
+        ),
+    );
+    if (todo.length) {
+      if (locked || !staff)
+        throw Error("Nu poți emite contracte în acest mod.");
+      if (!online || pending) throw Error("Sincronizează înainte de emitere.");
+      let series = d.series.find((x) => x.kind === "contract"),
+        tpl = d.templates.find((x) => x.kind === "contract");
+      if (!admin && (!series || !tpl))
+        throw Error("Administratorul trebuie să configureze prima serie.");
+      const ops: Op[] = [];
+      if (!series) {
+        series = { id: uid(), prefix: "CT", kind: "contract" };
+        ops.push({ table: "series", row: series });
+      }
+      if (!tpl) {
+        tpl = {
+          id: uid(),
+          version: 1,
+          kind: "contract",
+          html: "<article>Contract</article>",
+        };
+        ops.push({ table: "templates", row: tpl });
+      }
+      for (const student_id of todo)
+        ops.push({
+          table: "printed",
+          row: {
+            student_id,
+            series_id: series.id,
+            template_id: tpl.id,
+            id: uid(),
+            ...(!db ? { number: d.printed.length + ops.length + 1 } : {}),
+          },
+        });
+      await save(...ops);
+    }
+  }
   function issue(ids: string[], direct?: number, payment?: Row) {
     const request: Form = {
       title: "Tipărire A4",
@@ -377,52 +429,7 @@ export default function Home() {
         )
           throw Error("Nu există plăți");
         if (types.includes(papers[0])) {
-          const todo = ids.filter(
-            (id) =>
-              !d.printed.some(
-                (x) =>
-                  x.student_id === id &&
-                  d.series.some(
-                    (y) => y.id === x.series_id && y.kind === "contract",
-                  ),
-              ),
-          );
-          if (todo.length) {
-            if (!online || pending)
-              throw Error("Sincronizează înainte de emitere.");
-            let series = d.series.find((x) => x.kind === "contract"),
-              tpl = d.templates.find((x) => x.kind === "contract");
-            if (!admin && (!series || !tpl))
-              throw Error(
-                "Administratorul trebuie să configureze prima serie.",
-              );
-            const ops: Op[] = [];
-            if (!series) {
-              series = { id: uid(), prefix: "CT", kind: "contract" };
-              ops.push({ table: "series", row: series });
-            }
-            if (!tpl) {
-              tpl = {
-                id: uid(),
-                version: 1,
-                kind: "contract",
-                html: "<article>Contract</article>",
-              };
-              ops.push({ table: "templates", row: tpl });
-            }
-            for (const student_id of todo)
-              ops.push({
-                table: "printed",
-                row: {
-                  student_id,
-                  series_id: series.id,
-                  template_id: tpl.id,
-                  id: uid(),
-                  ...(!db ? { number: d.printed.length + ops.length + 1 } : {}),
-                },
-              });
-            await save(...ops);
-          }
+          await allocate(ids);
         }
         setPrint({ ids, types, payment: payment?.id });
         setTimeout(() => window.print(), 150);
@@ -440,7 +447,212 @@ export default function Home() {
     );
   }
   const schedule = () => open(booking(d, day, save));
-  const addStudent = () => open(studentForm(d, save, teachers));
+
+  function pupil(s?: Row, g?: Row) {
+    const idx = active.findIndex((x) => x.id === s?.id);
+    const f = studentForm(
+      d,
+      save,
+      teachers,
+      s && g && !s.cohort_id
+        ? {
+            ...s,
+            cohort_id: g.id,
+            instructor_id: g.instructor_id || s.instructor_id,
+          }
+        : s,
+      (id) => showFolio({ ids: [id] }),
+      g,
+    );
+    const contract = (id: string) =>
+      d.printed.find(
+        (x) =>
+          x.student_id === id &&
+          d.series.some((y) => y.id === x.series_id && y.kind === "contract"),
+      );
+    const current = s && contract(s.id);
+    const move = (fn: () => void) => {
+      if (
+        !document.querySelector(".enroll form[data-dirty]") ||
+        confirm("Renunți la modificările nesalvate?")
+      )
+        fn();
+    };
+    const prev = f.onField;
+    f.onField = (form, key, value) => {
+      if (key) {
+        form.dataset.dirty = "1";
+        prev?.(form, key, value);
+      }
+    };
+    f.toolbar = (
+      <div className="pupilbar ops">
+        <button type="button" onClick={() => move(() => pupil())}>
+          Adaugă elev
+        </button>
+        {admin && s && (
+          <button type="button" onClick={() => move(() => toggleArchived(s))}>
+            Șterge elev
+          </button>
+        )}
+        <input
+          type="search"
+          placeholder="Căutare elev…"
+          list="pupils"
+          onChange={(e) => {
+            const target = active.find(
+              (x) => full(x) + " · " + x.registration === e.target.value,
+            );
+            if (target) move(() => pupil(target));
+          }}
+        />
+        <datalist id="pupils">
+          {active.map((x) => (
+            <option key={x.id} value={full(x) + " · " + x.registration} />
+          ))}
+        </datalist>
+        {["Primul", "Anterior", "Următor", "Ultimul"].map((t, i) => {
+          const j = [0, idx - 1, idx + 1, active.length - 1][i];
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!active[j] || idx === j}
+              onClick={() => move(() => pupil(active[j]))}
+            >
+              {t}
+            </button>
+          );
+        })}
+        <b>{idx < 0 ? "Elev nou" : idx + 1 + " din " + active.length}</b>
+        <button type="button" onClick={() => move(() => open(undefined))}>
+          Ieșire
+        </button>
+        <select
+          aria-label="Formulare fără date"
+          value=""
+          onChange={(e) =>
+            showFolio({
+              ids: [s?.id || ""],
+              type: +e.target.value,
+              blank: true,
+            })
+          }
+        >
+          <option disabled value="">
+            Formulare fără date
+          </option>
+          {titles.map((t, i) => (
+            <option value={i} key={i}>
+              {t}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Date pentru formulare"
+          value=""
+          onChange={(e) =>
+            document
+              .querySelector<HTMLElement>(
+                '.enroll [name="' + e.target.value + '"]',
+              )
+              ?.focus()
+          }
+        >
+          <option disabled value="">
+            Date pentru formulare
+          </option>
+          {Object.entries(f.sections || {}).map(([k, t]) => (
+            <option key={k} value={k}>
+              {String(t)}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Formulare complete"
+          value=""
+          onChange={(e) => {
+            const n = +e.target.value;
+            f.afterSave = () =>
+              showFolio({ ids: [f.initial!.studentKey], type: n });
+            e.currentTarget.form?.requestSubmit(
+              document.getElementById("savePrint") as HTMLButtonElement,
+            );
+          }}
+        >
+          <option disabled value="">
+            Formulare complete • salvează
+          </option>
+          {titles.map((t, i) => (
+            <option value={i} key={i}>
+              {t}
+            </option>
+          ))}
+        </select>
+        <span>Contract {current?.number || "• număr automat la emitere"}</span>
+        <select
+          aria-label="Contracte anul curent"
+          value=""
+          onChange={(e) => {
+            const x = active.find((x) => x.id === e.target.value);
+            if (x) move(() => pupil(x));
+          }}
+        >
+          <option value="" disabled>
+            Contracte din anul curent
+          </option>
+          {active
+            .filter(
+              (x) =>
+                contract(x.id) &&
+                (
+                  d.identities.find((y) => y.student_id === x.id)?.details
+                    ?.contractDate ||
+                  contract(x.id)?.created_at ||
+                  ""
+                ).startsWith(date().slice(0, 4)),
+            )
+            .map((x) => (
+              <option value={x.id} key={x.id}>
+                {contract(x.id)?.number} · {full(x)}
+              </option>
+            ))}
+        </select>
+      </div>
+    );
+    open(f);
+  }
+  async function toggleArchived(s: Row) {
+    if (
+      !admin ||
+      !write ||
+      !confirm(
+        (s.archived
+          ? "Restaurezi elevul "
+          : "Muți în arhivă, păstrând documentele și istoricul pentru ") +
+          full(s) +
+          "?",
+      )
+    )
+      return;
+    try {
+      await save({
+        table: "students",
+        edit: true,
+        row: {
+          id: s.id,
+          revision: s.revision,
+          archived: !s.archived,
+          ...(s.archived ? { cohort_id: null } : {}),
+        },
+      });
+      open(undefined);
+    } catch (e: any) {
+      notice(e.message);
+    }
+  }
+  const addStudent = () => pupil();
+
   const nav = (n: number) => {
     const Icon = icons[n];
     return (
@@ -698,7 +910,7 @@ export default function Home() {
       </div>
     );
   }
-  const visible = d.students.filter(
+  const visible = active.filter(
     (s) =>
       clean(full(s) + " " + s.registration + " " + (s.phone || "")).includes(
         clean(q),
@@ -747,7 +959,9 @@ export default function Home() {
             </button>
           )}
           <small>MENIU PRINCIPAL</small>
-          {access[role].filter((n: number) => n < 6 || n === 9).map(nav)}
+          {access[role]
+            .filter((n: number) => n < 6 || n === 9 || n === 10)
+            .map(nav)}
           {admin && (
             <>
               <small>ADMINISTRARE</small>
@@ -974,6 +1188,41 @@ export default function Home() {
                 </div>
               </>
             )}
+            {p === 10 && staff && (
+              <Groups
+                d={d}
+                teachers={teachers}
+                open={open}
+                save={save}
+                write={write}
+                enroll={(g, s) => pupil(s, g)}
+                print={(ids, group) => showFolio({ ids, group })}
+              />
+            )}
+            {p === 1 && admin && (
+              <>
+                <button onClick={() => showArchive(!archive)}>
+                  Arhivă elevi ({d.students.length - active.length})
+                </button>
+                {archive && (
+                  <section>
+                    {d.students
+                      .filter((s) => s.archived)
+                      .map((s) => (
+                        <div key={s.id}>
+                          {full(s)}{" "}
+                          <button
+                            disabled={!write}
+                            onClick={() => toggleArchived(s)}
+                          >
+                            Restaurează fără grupă
+                          </button>
+                        </div>
+                      ))}
+                  </section>
+                )}
+              </>
+            )}
             {p === 2 && agendaBox}
             {[1, 3].includes(p) && (
               <section className="roster">
@@ -1012,6 +1261,21 @@ export default function Home() {
                       Printer,
                     )}
                 </header>
+                {staff && (
+                  <div className="ops">
+                    <button
+                      onClick={() => showFolio({ ids: [""], blank: true })}
+                    >
+                      Formulare fără date
+                    </button>
+                    <button
+                      disabled={!selected.length}
+                      onClick={() => showFolio({ ids: selected, type: 4 })}
+                    >
+                      Dosare complete • {selected.length}
+                    </button>
+                  </div>
+                )}
                 <div className="resultcount">
                   {visible.length === 1 ? "1 elev" : visible.length + " elevi"}
                   {staff && visible.length > 0 && (
@@ -1082,18 +1346,12 @@ export default function Home() {
                     ),
                     <div className="actions">
                       {staff && write && (
-                        <button
-                          onClick={() =>
-                            open(studentForm(d, save, teachers, s))
-                          }
-                        >
-                          Editează
-                        </button>
+                        <button onClick={() => pupil(s)}>Editează</button>
                       )}
                       {staff && (
                         <button
                           aria-label={"Tipărește pentru " + full(s)}
-                          onClick={() => issue([s.id])}
+                          onClick={() => showFolio({ ids: [s.id] })}
                         >
                           <Printer />
                         </button>
@@ -1526,6 +1784,35 @@ export default function Home() {
                       }),
                     Settings,
                   )}
+                {write && (
+                  <button
+                    onClick={() =>
+                      open({
+                        title: "Date pentru formulare",
+                        initial: school.paperwork || {},
+                        fields: {
+                          director: ["Director", "text", true],
+                          manager: ["Manager activitate", "text", true],
+                          position: ["Funcție reprezentant", "text", true],
+                          trade: ["Registrul comerțului", "text", true],
+                          authority: ["Emitent autorizație", "text", true],
+                          arrDate: ["Data autorizației", "date", true],
+                          valid: ["Valabilă până la", "date", true],
+                          phone: ["Telefon", "tel", true],
+                          email: ["E-mail", "email", true],
+                        },
+                        submit: (v) =>
+                          save({
+                            table: "schools",
+                            edit: true,
+                            row: { school_id: user.school, paperwork: v },
+                          }),
+                      })
+                    }
+                  >
+                    Date pentru formulare
+                  </button>
+                )}
                 <h3>Licență</h3>
                 <p>
                   {d.licenses[0]?.status} •{" "}
@@ -1594,6 +1881,7 @@ export default function Home() {
         )}
         {editing && (
           <Editor
+            forms={(type) => showFolio({ ids: [editing], type })}
             d={d}
             id={editing}
             save={save}
@@ -1606,8 +1894,30 @@ export default function Home() {
             }}
           />
         )}
-        {form && <Dialog form={form} close={() => open(undefined)} />}
+        {form && (
+          <Dialog
+            key={form.initial?.studentKey || form.title}
+            form={form}
+            close={() => open(undefined)}
+          />
+        )}
       </div>
+      {folio && staff && (
+        <Folio
+          d={d}
+          config={folio}
+          close={() => showFolio(undefined)}
+          edit={
+            write && !form
+              ? (s) => {
+                  showFolio(undefined);
+                  pupil(s);
+                }
+              : undefined
+          }
+          issue={allocate}
+        />
+      )}
       {print && (
         <Print
           d={

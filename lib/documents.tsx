@@ -465,6 +465,7 @@ export function Print({
   );
 }
 export function Editor({
+  forms,
   d,
   id,
   save,
@@ -482,6 +483,7 @@ export function Editor({
   write: boolean;
   close: () => void;
   issue: (n: number, p?: Row) => Promise<void>;
+  forms: (n: number) => void;
 }) {
   const [n, choose] = useState(staff ? 1 : 7),
     payments = d.payments.filter((x) => x.student_id === id),
@@ -594,6 +596,18 @@ export function Editor({
           <X /> Închide
         </button>
         <b>{full(d.students.find((s) => s.id === id))}</b>
+        {staff && (
+          <button
+            onClick={() => {
+              if (allow()) {
+                close();
+                forms(({ 0: 0, 12: 1, 3: 2, 7: 3 } as Row)[n] ?? 1);
+              }
+            }}
+          >
+            Formulare A4 și caiet
+          </button>
+        )}
         {staff && (
           <select
             aria-label="Document"

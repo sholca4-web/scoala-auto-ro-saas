@@ -158,3 +158,23 @@ set local role authenticated;
 select accept_admin();
 do $$begin if not exists(select from my_schools()) or exists(select from receipts) or exists(select from license_versions()) or exists(select from owner_sessions()) then raise exception 'isolation failed'; end if;end$$;
 rollback;
+
+begin;
+set local search_path=auto_ro,public;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+insert into auth.users values(auth.uid());
+insert into schools(school_id,name) values(auth.uid(),'School');
+insert into licenses(school_id,key_hash,max_instructors,max_vehicles,expires_at) values(auth.uid(),sha256('demo'),1,1,now()+interval '1 day');
+insert into members(school_id,user_id,role_name,display_name) values(auth.uid(),auth.uid(),'office','Office');
+set local role authenticated;
+select sync_batch(auth.uid(),gen_random_uuid(),jsonb_build_array(jsonb_build_object('table','cohorts','row',jsonb_build_object('id',auth.uid(),'year',2026,'series','10','name','B','category','B','capacity',1,'starts',current_date,'ends',current_date+30))));
+insert into students(school_id,registration,surname,given_name,category,cohort_id) values(auth.uid(),'1','X','A','B',auth.uid());
+do $$begin
+begin
+insert into students(school_id,registration,surname,given_name,category,cohort_id) values(auth.uid(),'2','Y','B','B',auth.uid());
+raise exception 'overflow';
+exception when raise_exception then if sqlerrm<>'Grupă completă' then raise;end if;end;
+end $$;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
+do $$begin if exists(select from cohorts) then raise exception 'group leak'; end if;end$$;
+rollback;

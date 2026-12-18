@@ -1,0 +1,295 @@
+.modal.enroll {
+  width: min(1120px, 96vw);
+  padding: 20px;
+}
+.enroll .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 13px;
+}
+.enroll .fields h3 {
+  grid-column: 1/-1;
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--ink);
+  font-size: 15px;
+  margin: 6px 0;
+}
+.enroll .fields label {
+  min-width: 0;
+  font-size: 14px;
+}
+.enroll .fields input,
+.enroll .fields select {
+  min-width: 0;
+  max-width: 100%;
+}
+.enroll .saveOps {
+  position: sticky;
+  bottom: -20px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 12px;
+  padding: 12px 0;
+}
+.enroll .saveOps button {
+  margin: 0;
+}
+.enroll header {
+  position: sticky;
+  top: -20px;
+  z-index: 2;
+  background: var(--paper);
+  padding: 10px 0;
+}
+.pupilbar {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pupilbar select,
+.pupilbar input {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+  flex: 1 1 165px;
+}
+.folio {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: auto;
+  background: #bec4d0;
+}
+.folioTools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  padding: 12px 3%;
+  box-shadow: 0 2px 14px #0001;
+  max-height: 38vh;
+  overflow: auto;
+}
+.folioTools select {
+  width: auto;
+  max-width: 260px;
+}
+.folioTools small {
+  display: block;
+  margin-top: 8px;
+}
+.folioPages {
+  padding: 18px;
+  min-width: fit-content;
+}
+.folio :is(.official, .spread, .single) {
+  margin: 0 auto 18px;
+  background: white;
+  color: black;
+  box-shadow: 0 3px 14px #17203a33;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font:
+    11pt/1.35 "Times New Roman",
+    serif;
+}
+.official {
+  width: 210mm;
+  height: 296.6mm;
+  padding: 13mm 16mm;
+  page: portraitForm;
+}
+.spread {
+  width: 296.6mm;
+  display: flex;
+  height: 209.6mm;
+  page: booklet;
+}
+.single {
+  width: 148mm;
+  height: 209.6mm;
+  page: reading;
+}
+.folio .leaf {
+  width: 50%;
+  height: 209.6mm;
+  padding: 11mm 12mm;
+  font:
+    9pt/1.35 "Times New Roman",
+    serif;
+  box-sizing: border-box;
+}
+.single .leaf {
+  width: 100%;
+}
+.cover {
+  font:
+    11pt/1.5 Arial,
+    sans-serif;
+  margin: 12mm 0 0 5mm;
+}
+.detailsBook {
+  font:
+    10pt/1.7 Arial,
+    sans-serif;
+}
+.detailsBook > div {
+  border: 1px solid;
+  margin-bottom: 8mm;
+  padding: 3mm;
+}
+.folio .frame {
+  border: 1px solid;
+  padding: 2mm;
+  margin: 1mm 0;
+}
+.folio .legal {
+  font-size: 11pt;
+  line-height: 1.42;
+}
+.folio .request {
+  font-size: 9.6pt;
+  line-height: 1.21;
+  text-align: justify;
+}
+.folio center {
+  margin: 2mm auto;
+}
+.folio strong {
+  font-size: 14pt;
+}
+.folio table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 1.5mm 0;
+  font:
+    8pt/1.12 "Times New Roman",
+    serif;
+  min-width: 0;
+  white-space: normal;
+  display: table;
+}
+.folio table tbody {
+  display: table-row-group;
+}
+.folio table tr {
+  display: table-row;
+  border: 0;
+}
+.folio table :is(td, th) {
+  border: 1px solid black;
+  display: table-cell;
+  position: static;
+  color: black;
+  background: white;
+  text-align: center;
+  padding: 0.35mm;
+  height: 5mm;
+  vertical-align: middle;
+  white-space: normal;
+  font-size: inherit;
+  line-height: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.folio table th {
+  font-weight: bold;
+}
+.folio td:before {
+  display: none !important;
+}
+.folio table.plan th div {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  height: 34mm;
+  margin: auto;
+  text-align: left;
+}
+.folio table.plan td {
+  height: 3.3mm;
+  padding: 0;
+  font-size: 7.3pt;
+}
+.folio table.road {
+  font-size: 7pt;
+}
+.folio table.road td {
+  height: 5mm;
+  padding: 0;
+}
+.folio table.theoryGrid td {
+  height: 4.7mm;
+}
+.folio table.classlist td {
+  height: 6mm;
+}
+.folio .examhead {
+  margin: 4mm 0;
+  font-size: 8.5pt;
+}
+.folio .examhead th {
+  background: #eee;
+}
+.folio .request .examhead td {
+  height: 4mm;
+}
+.folio [contenteditable="plaintext-only"] {
+  outline: 2px dashed #5141d3;
+}
+@page portraitForm {
+  size: A4 portrait;
+  margin: 0;
+}
+@page booklet {
+  size: A4 landscape;
+  margin: 0;
+}
+@page reading {
+  size: A5 portrait;
+  margin: 0;
+}
+@media print {
+  body:has(.folio) .print,
+  .folioTools {
+    display: none !important;
+  }
+  .folio,
+  .folioPages {
+    display: block !important;
+    position: static;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+    background: white;
+    min-width: 0;
+  }
+  .folio :is(.official, .spread, .single) {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
+    break-inside: avoid;
+  }
+  .folio [contenteditable] {
+    outline: none;
+  }
+}
+@media print {
+  body:has(.folio) > :not(#__next),
+  body:has(.folio) #__next > :not(.folio) {
+    display: none !important;
+  }
+  .folio :is(.official, .spread, .single) {
+    break-after: auto;
+  }
+  .folioPages
+    :is(.official, .spread, .single)
+    + :is(.official, .spread, .single),
+  .folioPages > div + div {
+    break-before: page;
+  }
+}

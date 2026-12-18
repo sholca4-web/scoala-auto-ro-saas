@@ -2,7 +2,7 @@ import { get, set } from "idb-keyval";
 export type Row = Record<string, any>;
 export type Data = Record<string, Row[]>;
 export const tables =
-  "schools members licenses instructors students identities documents exams vehicles assignments lessons trips fuel packages charges payments audit series printed templates drafts".split(
+  "schools members licenses instructors students identities documents exams vehicles assignments lessons trips fuel packages charges payments audit series printed templates drafts cohorts".split(
     " ",
   );
 export const empty = (): Data => Object.fromEntries(tables.map((t) => [t, []]));
