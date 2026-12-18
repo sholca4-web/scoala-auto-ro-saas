@@ -39,12 +39,34 @@ begin
   raise exception 'Audit';
  exception when insufficient_privilege then null; end;
 end $$;
+do $$
+declare s uuid:=auth.uid();
+begin
+ update vehicles set rca=current_date-1;
+ begin
+  insert into lessons(school_id,student_id,instructor_id,vehicle_id,starts_at,ends_at)
+   select school_id,student_id,instructor_id,vehicle_id,now()+interval '3 hours',now()+interval '4 hours' from lessons;
+  raise exception 'RCA';
+ exception when raise_exception then if sqlerrm<>'Alocare sau valabilitate incorectă' then raise; end if; end;
+ insert into students(school_id,registration,surname,given_name,category) values(s,'2','A','B','B');
+ insert into identities(school_id,student_id) values(s,s);
+ insert into series(school_id,id,kind,prefix) values(s,s,'contract','C');
+ insert into templates(school_id,id,kind,version,html) values(s,s,'contract',1,'test');
+ insert into printed(school_id,student_id,template_id,series_id) values(s,s,s,s),(s,s,s,s);
+ if (select sum(number) from printed)<>3 then raise exception 'Serie'; end if;
+end $$;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
+do $$ begin
+ if (select count(*) from students where school_id<>auth.uid())<>1 or exists(select from identities)
+ then raise exception 'Instructor'; end if;
+end $$;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 reset role;
 update licenses set expires_at=now()-interval '1 minute';
 set local role authenticated;
 do $$ begin
  update students set surname='Forbidden';
- if found or (select count(*) from students)<>1 then raise exception 'Read-only'; end if;
+ if found or (select count(*) from students)<>2 then raise exception 'Read-only'; end if;
 end $$;
 reset role;
 update licenses set status='suspended';
