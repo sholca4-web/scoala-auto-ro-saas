@@ -39,13 +39,15 @@ try {
   const sample = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 900;
-    c.height = 180;
+    c.height = 400;
     const ctx = c.getContext("2d");
     ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, 900, 180);
+    ctx.fillRect(0, 0, 900, 400);
     ctx.font = "52px Arial";
     ctx.fillStyle = "black";
-    ctx.fillText("CNP 1999999999999", 30, 100);
+    ctx.fillText("CNP 1960523420017", 30, 100);
+    ctx.fillText("NUME POPESCU", 30, 190);
+    ctx.fillText("PRENUME ANA", 30, 280);
     return c.toDataURL().split(",")[1];
   });
   await page.locator("input[type=file]").setInputFiles({
@@ -53,12 +55,16 @@ try {
     mimeType: "image/png",
     buffer: Buffer.from(sample, "base64"),
   });
-  await click("Citește datele");
-  await page.getByText("Completează fișa").waitFor({ timeout: 20000 });
+  await page
+    .getByText("Completează fișa", { exact: true })
+    .waitFor({ timeout: 20000 });
   assert.equal(await page.inputValue("[name=cnp]"), "");
   await click("Completează fișa");
   await page.getByText(/câmpuri preluate/).waitFor({ timeout: 20000 });
-  assert.equal(await page.inputValue("[name=cnp]"), "1999999999999");
+  assert.equal(await page.inputValue("[name=cnp]"), "1960523420017");
+  assert.equal(await page.inputValue("[name=surname]"), "POPESCU");
+  assert.equal(await page.inputValue("[name=birth]"), "1996-05-23");
+  assert.equal(await page.inputValue("[name=given_name]"), "ANA");
   await page.fill("[name=given_name]", "Ana");
   await page.fill("[name=surname]", "Test");
   await click("Salvează");

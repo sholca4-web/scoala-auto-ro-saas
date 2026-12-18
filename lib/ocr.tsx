@@ -13,6 +13,14 @@ const labels: Values = {
   issued_on: "Data emiterii",
   expires_on: "Data expirării",
   address: "Adresă",
+  county: "Județ",
+  city: "Localitate",
+  street: "Stradă",
+  house: "Număr",
+  block: "Bloc",
+  stairs: "Scară",
+  floor: "Etaj",
+  flat: "Apartament",
   birthCity: "Localitatea nașterii",
   birthCounty: "Județul nașterii",
 };
@@ -42,10 +50,20 @@ export function parseCI(raw: string) {
   const put = (k: string, s?: string) => {
     if (s?.trim()) out[k] = s.trim();
   };
-  const c = t
-    .match(/(?:C[ .]?N[ .]?P[^\d\n]*)?\b([1-9](?:[ -]?\d){12})\b/)?.[1]
-    ?.replace(/\D/g, "");
-  put("cnp", c);
+  const candidates = Array.from(
+    t.matchAll(
+      /(?:C[ .]?N[ .]?P[.: ]*|\b)([1-9IOLSB](?:[ .-]*[0-9OILSB|]){12})(?![A-Z0-9])/g,
+    ),
+    (m) =>
+      m[1]
+        .replace(/[ .-]/g, "")
+        .replace(/O/g, "0")
+        .replace(/[IL|]/g, "1")
+        .replace(/S/g, "5")
+        .replace(/B/g, "8"),
+  );
+  const c = candidates.find(validCnp);
+  if (c) put("cnp", c);
   if (c && validCnp(c) && +c[0] <= 6) {
     put(
       "birth",
@@ -59,7 +77,9 @@ export function parseCI(raw: string) {
   }
   const mrz = t
     .replace(/ /g, "")
-    .match(/IDROU([A-Z]+(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)/);
+    .replace(/[«]/g, "<<")
+    .replace(/[‹〈]/g, "<")
+    .match(/(?:[I1]DR[O0]U|^|\n)([A-Z]+(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)/);
   const lines = t
     .split("\n")
     .map((x) => x.trim())
@@ -67,7 +87,13 @@ export function parseCI(raw: string) {
   const get = (label: RegExp) => {
     const i = lines.findIndex((x) => label.test(x));
     if (i < 0) return "";
-    const value = lines[i].replace(label, "").replace(/^[\s:./-]+/, "");
+    const value = lines[i]
+      .replace(label, "")
+      .replace(
+        /^(?:[ :./|-]*(?:SURNAME|GIVEN NAMES?|FIRST NAMES?|PR[EÉ]NOMS?|NOM|ADDRESS|DOMICILE|PLACE OF BIRTH|LIEU DE NAISSANCE)\b)+/,
+        "",
+      )
+      .replace(/^[\s:./-]+/, "");
     if (
       !value ||
       /SURNAME|PR[EÉ]NOM|GIVEN NAME|FIRST NAME|NOM\b|ADDRESS|DOMICILE|ISSUED BY|DELIVR|PLACE OF BIRTH/.test(
@@ -78,15 +104,20 @@ export function parseCI(raw: string) {
     return value;
   };
   const name = (key: string, label: RegExp, alt?: string) => {
-    const v = get(label) || alt?.replace(/</g, " ") || "";
-    if (
-      /^[A-ZĂÂÎȘȚ][A-ZĂÂÎȘȚ '’-]{1,60}$/.test(v) &&
-      !/^(PRENUME|NUME|SEX|CNP|CETĂȚENIE|DOMICILIU|ROMÂNIA)\b/.test(v)
-    )
-      put(key, v);
+    for (const v of [get(label), alt?.replace(/</g, " ") || ""]) {
+      if (
+        /^[A-ZĂÂÎȘȚ][A-ZĂÂÎȘȚ '’-]{1,60}$/.test(v) &&
+        !/^(PRENUME|NUME|SEX|CNP|CETĂȚENIE|DOMICILIU|ROMÂNIA)\b/.test(v)
+      )
+        return put(key, v);
+    }
   };
-  name("surname", /^NUME\b/, mrz?.[1]);
-  name("given_name", /^PRENUME\b/, mrz?.[2]);
+  name("surname", /^(?:\d+[. ]+)?(?:NUME(?:LE)?|SURNAME)\b/, mrz?.[1]);
+  name(
+    "given_name",
+    /^(?:\d+[. ]+)?(?:PRENUME(?:LE)?|GIVEN NAMES?)\b/,
+    mrz?.[2],
+  );
   put("ci_series", t.match(/\bSERIA\s*[:.]?\s*([A-Z]{2})\b/)?.[1]);
   put(
     "ci_number",
@@ -94,8 +125,29 @@ export function parseCI(raw: string) {
       /(?:SERIA\s*[A-Z]{2}\s*|\b)(?:NR\.?|NUMĂR DOCUMENT)\s*:?\s*(\d{6,9})\b/,
     )?.[1],
   );
+  const serial = t.match(
+    /\bSERIA\s*[:.]?\s*([A-Z]{2})\s*(?:NR[.: ]*)?(\d{6})\b/,
+  );
+  if (serial) {
+    put("ci_series", serial[1]);
+    put("ci_number", serial[2]);
+  }
   const dates = Array.from(
-    t.matchAll(/\b(\d{2})[./-](\d{2})[./-](\d{4})\b/g),
+    t
+      .replace(
+        /(\d{2}[./-]\d{2}[./-]\d{2})-(\d{2}[./-]\d{2}[./-]\d{4})\b/g,
+        (_, start, end) => {
+          const year = +end.slice(-4);
+          const y = +start.slice(-2);
+          return (
+            start.slice(0, -2) +
+            (Math.floor(year / 100) * 100 + y - (y > year % 100 ? 100 : 0)) +
+            " " +
+            end
+          );
+        },
+      )
+      .matchAll(/\b(\d{2})[./-](\d{2})[./-](\d{4})\b/g),
     (m) => iso(+m[3], +m[2], +m[1]),
   )
     .filter((x) => x && x !== out.birth)
@@ -106,7 +158,7 @@ export function parseCI(raw: string) {
   }
   const addr = get(/^DOMICILIU\b/);
   if (addr && !/^EMIS|^ELIBERAT/.test(addr)) {
-    const next = lines[lines.indexOf(addr) + 1];
+    const next = lines[lines.findIndex((l) => l.endsWith(addr)) + 1];
     put(
       "address",
       addr + (/^STR\.|^STRADA |^BD\./.test(next || "") ? " " + next : ""),
@@ -121,6 +173,26 @@ export function parseCI(raw: string) {
   const loc = get(/^LOC(?:UL)? NA[ȘS]TERII/);
   put("birthCity", loc.match(/(?:MUN|ORAȘ|COM|SAT)\.?\s+([A-ZĂÂÎȘȚ -]+)/)?.[1]);
   put("birthCounty", loc.match(/JUD\.?\s+([A-ZĂÂÎȘȚ-]+)/)?.[1]);
+  const address = out.address || "";
+  put("county", address.match(/\bJUD[. ]+([A-ZĂÂÎȘȚ-]+)/)?.[1]);
+  put(
+    "city",
+    address.match(
+      /\b(?:MUN|ORAȘ|ORAS|COM|SAT)[. ]+(.+?)(?=\s+(?:STR|BD|NR|BL)\b|,|$)/,
+    )?.[1],
+  );
+  put(
+    "street",
+    address.match(/\b(?:STRADA|STR)[. ]+(.+?)(?=\s+(?:NR|BL)\b|,|$)/)?.[1],
+  );
+  for (const [k, tag] of Object.entries({
+    house: "NR",
+    block: "BL",
+    stairs: "SC",
+    floor: "ET",
+    flat: "AP",
+  }))
+    put(k, address.match(new RegExp("\\b" + tag + "[. ]+([A-Z0-9-]+)"))?.[1]);
   return out;
 }
 export function Scan() {
@@ -142,6 +214,7 @@ export function Scan() {
     source = useRef<HTMLCanvasElement | null>(null),
     preview = useRef<HTMLCanvasElement>(null),
     worker = useRef<Worker | null>(null),
+    auto = useRef(false),
     seq = useRef(0);
   function stop() {
     stream.current?.getTracks().forEach((t) => t.stop());
@@ -154,6 +227,7 @@ export function Scan() {
     void worker.current?.terminate();
     worker.current = null;
     wait(false);
+    auto.current = false;
     source.current = null;
     review({});
     show(false);
@@ -246,6 +320,12 @@ export function Scan() {
       h * factor,
     );
   }, [zoom, x, y, angle, contrast, ready, dim]);
+  useEffect(() => {
+    if (ready && auto.current) {
+      auto.current = false;
+      void scan();
+    }
+  }, [ready, dim]);
   async function scan() {
     const n = ++seq.current;
     wait(true);
@@ -267,10 +347,19 @@ export function Scan() {
       const { data } = await w.recognize(preview.current!);
       if (n !== seq.current) return;
       const detected = parseCI(data.text);
-      review(detected);
+      if (!detected.cnp || !detected.surname || !detected.given_name) {
+        set("Verific încă o dată CNP-ul și numele…");
+        const { PSM } = await import("tesseract.js");
+        await w.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+        const second = await w.recognize(preview.current!);
+        if (n !== seq.current) return;
+        for (const [key, value] of Object.entries(parseCI(second.data.text)))
+          detected[key] ||= value;
+      }
+      review({ surname: "", given_name: "", cnp: "", ...detected });
       set(
         Object.keys(detected).length
-          ? "Verifică valorile citite. Câmpurile deja completate rămân neschimbate."
+          ? "Verifică datele și apasă „Completează fișa”. Rubricile existente se păstrează."
           : "Nu am identificat datele. Rotește, decupează sau refă fotografia fără reflexii.",
       );
     } catch {
@@ -288,6 +377,13 @@ export function Scan() {
   }
   function apply() {
     const f = root.current!.closest("form")!;
+    const existing = (f.elements.namedItem("cnp") as HTMLInputElement)?.value;
+    if (existing && fields.cnp && existing !== fields.cnp) {
+      set(
+        "CNP-ul din fișă diferă de cel citit. Verifică dacă ai selectat elevul corect.",
+      );
+      return;
+    }
     let count = 0;
     for (const [k, v] of Object.entries(fields)) {
       const input = f.elements.namedItem(k) as HTMLInputElement;
@@ -327,7 +423,10 @@ export function Scan() {
             try {
               if (img.size > 20 * 1024 * 1024) throw Error();
               const bitmap = await createImageBitmap(img);
-              if (n === seq.current) load(bitmap, bitmap.width, bitmap.height);
+              if (n === seq.current) {
+                auto.current = true;
+                load(bitmap, bitmap.width, bitmap.height);
+              }
               bitmap.close();
             } catch {
               set("Alege o fotografie lizibilă JPG sau PNG de maximum 20 MB.");
@@ -416,6 +515,11 @@ export function Scan() {
       <p role="status">{msg}</p>
       {!!Object.keys(fields).length && (
         <>
+          {!fields.cnp && (
+            <p role="alert">
+              CNP necitit sau invalid. Introdu cele 13 cifre ori reia citirea.
+            </p>
+          )}
           <div className="fields">
             {Object.entries(fields).map(([k, v]) => (
               <label key={k}>
@@ -423,7 +527,17 @@ export function Scan() {
                 <input
                   aria-label={"Verifică " + labels[k]}
                   value={v}
-                  onChange={(e) => review({ ...fields, [k]: e.target.value })}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (k !== "cnp") return review({ ...fields, [k]: value });
+                    const derived = validCnp(value) ? parseCI(value) : {};
+                    review({
+                      ...fields,
+                      cnp: value,
+                      birth: derived.birth || "",
+                      sex: derived.sex || "",
+                    });
+                  }}
                 />
               </label>
             ))}
@@ -433,7 +547,12 @@ export function Scan() {
               Cifra de control CNP nu corespunde. Verifică pe act.
             </p>
           )}
-          <button type="button" className="primary" onClick={apply}>
+          <button
+            type="button"
+            className="primary"
+            disabled={!!fields.cnp && !validCnp(fields.cnp)}
+            onClick={apply}
+          >
             Completează fișa
           </button>
         </>
