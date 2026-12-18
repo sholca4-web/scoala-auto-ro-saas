@@ -1,4 +1,15 @@
-import '@fontsource-variable/inter'
-import '../lib/style.css'
-import Head from 'next/head'
-export default function App({Component,pageProps}:any){return <><Head><title>AutoPilot Pro • Școala auto</title><link rel="manifest" href="/manifest.webmanifest"/><meta name="theme-color" content="#5846df"/></Head><Component {...pageProps}/></>}
+import "@fontsource-variable/inter";
+import "../lib/style.css";
+import Head from "next/head";
+export default function App({ Component, pageProps }: any) {
+  return (
+    <>
+      <Head>
+        <title>AutoPilot Pro • Școala auto</title>
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#5846df" />
+      </Head>
+      <Component {...pageProps} />
+    </>
+  );
+}

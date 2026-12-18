@@ -17,6 +17,12 @@ begin
  if (select count(*) from students)<>1 or not validate_key(s,s::text) then raise exception 'RLS'; end if;
  perform sync_batch(s,s,jsonb_build_array(jsonb_build_object('table','packages','row',jsonb_build_object('name','Test','category','B','amount',100))));
  perform sync_batch(s,s,'[]');
+ perform sync_batch(s,gen_random_uuid(),jsonb_build_array(jsonb_build_object('table','students','edit',true,'row',jsonb_build_object('id',s,'revision',1,'phone','test'))));
+ if not exists(select from students where phone='test' and revision=2) then raise exception 'Update offline'; end if;
+ begin
+  perform sync_batch(s,gen_random_uuid(),jsonb_build_array(jsonb_build_object('table','students','edit',true,'row',jsonb_build_object('id',s,'revision',1,'phone','stale'))));
+  raise exception 'Versiune veche acceptată';
+ exception when raise_exception then if sqlerrm<>'Conflict de versiune sau acces revocat' then raise; end if; end;
  update students set surname='Z' where school_id=i;
  if found then raise exception 'Cross write'; end if;
  begin

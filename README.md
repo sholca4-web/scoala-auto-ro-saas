@@ -1,4 +1,43 @@
-# Școala Auto RO · Pasul 1
+# AutoPilot Pro · Școala Auto RO
+
+## Pilot web și mobil
+
+```sh
+npm ci
+npm test
+npm run build
+npm start
+```
+
+Deschide http://localhost:3000 pe același calculator. Pentru test automat, rulează în alt terminal `npx playwright install chromium` și `npm run test:ui`. Acest test necesită modul demonstrativ. Pentru dezvoltare folosește `npm run dev`. Instalarea PWA și accesul offline necesită build de producție, HTTPS sau localhost și o primă încărcare online. Folosește o origine dedicată aplicației.
+
+**Demo local**. Fără variabile Supabase se creează o școală fictivă în IndexedDB. Nu introduce date personale în acest mod. Demo-ul simulează administratorul, fără controlul serverului. Pentru resetare șterge datele site-ului.
+
+**Pilot conectat**. Rulează în ordine db/001.sql, db/002.sql, db/003.sql în proiectul Supabase dedicat, o singură dată. Urmează configurarea Auth și Data API de mai jos. Copiază .env.example în .env.local și completează URL-ul și cheia publică. Reconstruiește aplicația după configurare. Publică numai directorul out pe un domeniu dedicat, cu HTTPS și fără cache persistent pentru sw.js. Nu transmite chei privilegiate în client. Creează utilizatorii în Supabase Auth înainte de atribuirea UUID-urilor din Echipă. Prima emitere pentru fiecare tip de document numerotat se face din contul de administrator.
+
+| Director | Responsabilitate |
+|---|---|
+| pages | Panouri și navigare pentru cele cinci roluri |
+| lib | Formulare, OCR local, calendar, semnături, documente, sesiune și date |
+| db | Migrații, politici de acces și operații tranzacționale |
+| public | Manifest, pictogramă și resurse OCR copiate la build |
+| tests | Teste SQL, Chromium și generarea cache-ului static |
+| arr-extension | Extensie experimentală pentru Chrome și Edge |
+
+### Date locale și conflicte
+
+Service worker-ul reține fișierele statice. Sesiunea conectată folosește un spațiu IndexedDB separat per utilizator și școală. O modificare locală și lotul asociat sunt salvate împreună. La revenirea conexiunii, la salvare sau la sincronizarea manuală, clientul trimite loturile în ordine către sync_batch. Un token UUID previne aplicarea dublă a lotului. Serverul verifică RLS și revizia rândurilor versionate. La conflict coada se oprește. Verifică diferențele cu administratorul înainte de reîncercare. Nu șterge datele site-ului cât există modificări nesincronizate. Nu există încă interfață pentru combinarea versiunilor. Actualizarea celorlalte dispozitive se face prin reîncărcare sau sincronizare manuală.
+
+### Documente și ARR
+
+Din Elevi selectează una sau mai multe persoane și alege tipurile de documente. Folosește „Salvează ca PDF” în dialogul browserului. Modelele sunt orientative. Verifică datele OCR, contractele, formularele DRPCIV, GDPR și regimul chitanțelor cu specialiști înainte de utilizare. Semnăturile desenate sunt imagini simple. Nu reprezintă semnături electronice calificate.
+
+În arr-extension/popup.js înlocuiește domeniul exemplu cu originea HTTPS proprie. Verifică maparea câmpurilor din content.js înainte de utilizare. Încarcă directorul ca extensie neîmpachetată în modul dezvoltator. Selectează un elev, preia datele din popup, deschide ARR și confirmă completarea în maximum două minute. Extensia nu trimite formularul și nu citește parole. Șterge manual datele de sesiune dacă renunți la transfer.
+
+### Limitele pilotului
+
+Testează autentificarea, conectivitatea și revocarea accesului pe Supabase real înainte de lansare. Folosește exclusiv date fictive până la validarea păstrării și criptării datelor locale, a accesului offline după revocare, a fluxului de ștergere și a politicilor GDPR. Cache-ul local nu are criptare la nivel de aplicație. Expirările se afișează în panou. Nu există livrare programată de notificări externe. Extensia ARR nu a fost verificată în portalul real.
+
 
 Proiect independent. Migrarea [db/001.sql](db/001.sql) vizează PostgreSQL 15+ cu Supabase Auth. Folosește un proiect Supabase nou, cu chei, utilizatori și stocare proprii. Nu aplica migrarea pe baza unei aplicații existente. Nu există date reale sau credențiale în acest repository.
 
@@ -34,4 +73,4 @@ Rol unic per utilizator în fiecare școală. Dezactivarea unui membru păstreaz
 
 ## Înainte de producție
 
-Verifică RLS prin JWT reale pentru fiecare rol, concurența cu sesiuni separate, retenția datelor personale și restaurarea backupurilor. Testele locale nu acoperă aceste scenarii. Interfața, sincronizarea, generarea PDF, notificările și extensia ARR urmează în pașii următori. Schema nu stochează parole ARR.
+Verifică RLS prin JWT reale pentru fiecare rol, concurența cu sesiuni separate, retenția datelor personale și restaurarea backupurilor. Testele locale nu acoperă aceste scenarii. Schema nu stochează parole ARR.

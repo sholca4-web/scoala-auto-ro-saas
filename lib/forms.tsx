@@ -1,23 +1,161 @@
-import {useEffect,useRef,useState} from 'react'
-import {Row,uid} from './data'
-import {db} from './session'
-import {X} from 'lucide-react'
-export type Form={title:string,fields:Row,initial?:Row,submit:(v:Row)=>any,extra?:any,button?:string}
-export function Dialog({form,close}:{form:Form,close:()=>void}){
-const [error,set]=useState(''),[busy,wait]=useState(false)
-return <div className="shade"><section className="modal"><header><h2>{form.title}</h2><button onClick={close}><X/></button></header>
-<form onSubmit={async e=>{e.preventDefault();const v:Row={};const f=new FormData(e.currentTarget)
-for(const [k,[,type]] of Object.entries(form.fields)){let a=f.get(k);v[k]=type==='checkbox'?!!a:!a?null:type==='number'?Number(a):type==='datetime-local'?new Date(String(a)).toISOString():a}
-wait(true);try{await form.submit(v);close()}catch(e:any){set(e.message)}finally{wait(false)}}}>
-<div className="fields">{Object.entries(form.fields).map(([k,[label,type='text',optional]])=><label key={k}>{label}
-{typeof type==='object'?<select name={k} required={!optional} defaultValue={form.initial?.[k]||''}><option value="">Alege…</option>{Object.entries(type).map(([id,name])=><option key={id} value={id}>{String(name)}</option>)}</select>:<input name={k} type={type} required={!optional&&type!=='checkbox'} step={type==='number'?'any':undefined} defaultChecked={type==='checkbox'?form.initial?.[k]:undefined} defaultValue={type==='checkbox'?undefined:form.initial?.[k]??''}/>}</label>)}</div>
-{form.extra}{error&&<p role="alert">{error}</p>}<button disabled={busy} className="primary">{form.button||'Salvează'}</button></form></section></div>}
-export function accountForm(edit:Row|undefined,reload:()=>Promise<any>):Form{
-return {title:edit?'Licență':'Școală nouă',initial:{...edit,expires_at:edit?.expires_at.slice(0,10)},fields:{...(!edit?{title:['Școala'],admin_id:['UUID administrator Auth']}:{status:['Stare',Object.fromEntries(['active','grace_period','read_only','suspended'].map(k=>[k,k]))],grace_until:['Grație până la','date',true]}),max_instructors:['Instructori','number'],max_vehicles:['Vehicule','number'],expires_at:['Expiră la','date']},submit:async v=>{
-if(edit){const {error}=await db!.from('licenses').update(v).eq('school_id',edit.school_id);if(error)throw error}
-else{const secret=uid()+uid()
-const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))).map(n=>n.toString(16).padStart(2,'0')).join('')
-const {error}=await db!.rpc('provision',{s:uid(),title:v.title,admin_id:v.admin_id,secret_hash:'\\x'+hash,people:v.max_instructors,cars:v.max_vehicles,expiry:v.expires_at})
-if(error)throw error;prompt('Salvează cheia acum',secret)}
-await reload()}}
+import { useEffect, useRef, useState } from "react";
+import { Row, uid } from "./data";
+import { db } from "./session";
+import { X } from "lucide-react";
+export type Form = {
+  title: string;
+  fields: Row;
+  initial?: Row;
+  submit: (v: Row) => any;
+  extra?: any;
+  button?: string;
+};
+export function Dialog({ form, close }: { form: Form; close: () => void }) {
+  const [error, set] = useState(""),
+    [busy, wait] = useState(false);
+  return (
+    <div className="shade">
+      <section className="modal">
+        <header>
+          <h2>{form.title}</h2>
+          <button onClick={close}>
+            <X />
+          </button>
+        </header>
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const v: Row = {};
+            const f = new FormData(e.currentTarget);
+            for (const [k, [, type]] of Object.entries(form.fields)) {
+              let a = f.get(k);
+              v[k] =
+                type === "checkbox"
+                  ? !!a
+                  : !a
+                    ? null
+                    : type === "number"
+                      ? Number(a)
+                      : type === "datetime-local"
+                        ? new Date(String(a)).toISOString()
+                        : a;
+            }
+            wait(true);
+            try {
+              await form.submit(v);
+              close();
+            } catch (e: any) {
+              set(e.message);
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <div className="fields">
+            {Object.entries(form.fields).map(
+              ([k, [label, type = "text", optional]]) => (
+                <label key={k}>
+                  {label}
+                  {typeof type === "object" ? (
+                    <select
+                      name={k}
+                      required={!optional}
+                      defaultValue={form.initial?.[k] || ""}
+                    >
+                      <option value="">Alege…</option>
+                      {Object.entries(type).map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {String(name)}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      name={k}
+                      type={type}
+                      required={!optional && type !== "checkbox"}
+                      step={type === "number" ? "any" : undefined}
+                      defaultChecked={
+                        type === "checkbox" ? form.initial?.[k] : undefined
+                      }
+                      defaultValue={
+                        type === "checkbox"
+                          ? undefined
+                          : (form.initial?.[k] ?? "")
+                      }
+                    />
+                  )}
+                </label>
+              ),
+            )}
+          </div>
+          {form.extra}
+          {error && <p role="alert">{error}</p>}
+          <button disabled={busy} className="primary">
+            {form.button || "Salvează"}
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}
+export function accountForm(
+  edit: Row | undefined,
+  reload: () => Promise<any>,
+): Form {
+  return {
+    title: edit ? "Licență" : "Școală nouă",
+    initial: { ...edit, expires_at: edit?.expires_at.slice(0, 10) },
+    fields: {
+      ...(!edit
+        ? { title: ["Școala"], admin_id: ["UUID administrator Auth"] }
+        : {
+            status: [
+              "Stare",
+              Object.fromEntries(
+                ["active", "grace_period", "read_only", "suspended"].map(
+                  (k) => [k, k],
+                ),
+              ),
+            ],
+            grace_until: ["Grație până la", "date", true],
+          }),
+      max_instructors: ["Instructori", "number"],
+      max_vehicles: ["Vehicule", "number"],
+      expires_at: ["Expiră la", "date"],
+    },
+    submit: async (v) => {
+      if (edit) {
+        const { error } = await db!
+          .from("licenses")
+          .update(v)
+          .eq("school_id", edit.school_id);
+        if (error) throw error;
+      } else {
+        const secret = uid() + uid();
+        const hash = Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(secret),
+            ),
+          ),
+        )
+          .map((n) => n.toString(16).padStart(2, "0"))
+          .join("");
+        const { error } = await db!.rpc("provision", {
+          s: uid(),
+          title: v.title,
+          admin_id: v.admin_id,
+          secret_hash: "\\x" + hash,
+          people: v.max_instructors,
+          cars: v.max_vehicles,
+          expiry: v.expires_at,
+        });
+        if (error) throw error;
+        prompt("Salvează cheia acum", secret);
+      }
+      await reload();
+    },
+  };
 }
