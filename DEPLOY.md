@@ -1,0 +1,26 @@
+# AutoPilot Pro pe Cloudflare Pages
+
+Fluxul AutoPilot rulează pe GitHub Actions. Cererile de integrare în main rulează numai testele. Un push în main sau Run workflow pe main rulează testele, reconstruiește aplicația cu Supabase și publică pe https://autopilot-pro-ro.pages.dev. Nu este necesar un al doilea proiect Pages. Folosește ramuri și verifică modificările fluxului înainte să le integrezi.
+
+## Configurare în GitHub Actions
+
+În Settings → Secrets and variables → Actions configurează următoarele valori.
+
+- Variabila AUTOPILOT_PUBLIC_KEY conține cheia publicabilă sb_publishable_ a proiectului Supabase konlpagykgyxnqemqscx.
+- Secretul CLOUDFLARE_ACCOUNT_ID identifică contul care deține proiectul autopilot-pro-ro.
+- Secretul CLOUDFLARE_API_TOKEN are permisiunea Account → Cloudflare Pages → Edit, limitată la contul respectiv. Folosește un token dedicat și rotește-l dacă expiră.
+- Secretul AUTOPILOT_DB_URL devine necesar la prima migrare nouă. Folosește URI-ul Session pooler din Supabase → Connect pentru postgres.konlpagykgyxnqemqscx pe portul 5432, cu parola codificată URL. Conexiunea folosește TLS cu verificarea certificatului. Păstrează accesul de scriere la repository doar pentru persoane de încredere.
+
+## Schimbări SQL
+
+Proiectul existent are deja versiunile 20261218084539, 20261218084559 și 20261218084627. Nu rula din nou db/001–005 pe producție. Testele folosesc o bază temporară cu autentificare simulată. Acestea nu reproduc configurarea completă a serviciului Supabase.
+
+1. Verifică backupul, pregătește revenirea și folosește o schimbare compatibilă cu versiunea aflată online. Sincronizează datele offline înainte de intervenții incompatibile.
+2. Adaugă un singur fișier supabase/migrations/YYYYMMDDHHMMSS_nume.sql, fără comenzi de tranzacție. Nu modifica migrările publicate.
+3. Verifică testele și SQL-ul din main. Publicarea automată se oprește dacă există o migrare neaprobată.
+4. În Actions → AutoPilot → Run workflow, selectează main și introdu exact numele fișierului în migration. Versiunile și ordinea se verifică înainte de execuție. Scriptul aplică schimbarea și înregistrează versiunea într-o tranzacție.
+5. Dacă publicarea site-ului eșuează după commitul SQL, baza rămâne actualizată. Reia Run workflow cu câmpul gol. Pentru revenirea site-ului, folosește Deployments în Pages sau revino la codul anterior pe main păstrând istoricul migrărilor. Pentru baza de date folosește o migrare corectivă separată.
+
+## Verificare locală
+
+Rulează npm ci, npx playwright install chromium și bash tests/ci.sh într-un director de test. Testele construiesc temporar varianta demo în out. Pentru producție folosește fluxul de publicare. Acesta verifică existența configurației Supabase și compară pagina publică și sw.js cu fișierele generate.

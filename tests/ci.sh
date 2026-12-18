@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export NEXT_TELEMETRY_DISABLED=1
+node tests/plan.mjs
+shopt -s nullglob
+node tests/run.mjs db/[0-9]*.sql supabase/migrations/*.sql tests/security.sql
+export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_ANON_KEY=''
+npm run build
+node_modules/.bin/serve out -l 3000 --no-clipboard &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3000/ -o /dev/null
+npm run test:ui
+npm run test:design

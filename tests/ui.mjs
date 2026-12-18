@@ -1,6 +1,9 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ args: ["--no-sandbox"] });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ["--no-sandbox"],
+});
 try {
   const page = await browser.newPage({
     viewport: { width: 1380, height: 910 },
@@ -99,13 +102,11 @@ try {
   await blank.setContent("<h1>Fișa test</h1>");
   const pdf = await blank.pdf();
   await blank.close();
-  await studio
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "model.pdf",
-      mimeType: "application/pdf",
-      buffer: pdf,
-    });
+  await studio.locator("input[type=file]").setInputFiles({
+    name: "model.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
   await studio.getByText("Adaugă rubrică").click({ timeout: 15000 });
   assert.equal(await studio.locator(".scan span").innerText(), "Elena Ionescu");
   await studio.getByText("Salvează", { exact: true }).click();

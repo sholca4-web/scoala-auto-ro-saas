@@ -8,3 +8,4 @@ next-env.d.ts
 public/ocr/
 playwright-report/
 test-results/
+.wrangler/
