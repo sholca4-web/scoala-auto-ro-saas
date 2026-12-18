@@ -183,7 +183,7 @@ function record(d: Data, id: string, blank: boolean) {
   return { s, c, a, g, h, b, teacher, num, name };
 }
 type Model = ReturnType<typeof record>;
-function booklet(d: Data, m: Model) {
+function booklet(d: Data, m: Model, recording: string) {
   const { s, c, a, g, h, b, teacher, num, name } = m;
   let minutes = 0;
   const clock = (x: string) =>
@@ -192,53 +192,69 @@ function booklet(d: Data, m: Model) {
       minute: "2-digit",
       timeZone: "Europe/Bucharest",
     });
-  const entries = d.lessons
-    .filter(
-      (x) =>
-        x.student_id === s.id && ["done", "interrupted"].includes(x.status),
-    )
-    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-    .map((x) => {
-      const start = x.actual_start || x.starts_at,
-        end = x.actual_end || x.ends_at,
-        t = Math.round((Date.parse(end) - Date.parse(start)) / 60000);
-      minutes += t;
-      return [
-        new Date(start).toLocaleDateString("ro", {
-          timeZone: "Europe/Bucharest",
-        }),
-        (t / 60).toFixed(2),
-        clock(start),
-        clock(end),
-        x.km_start,
-        x.km_end,
-        x.km_end != null && x.km_start != null ? x.km_end - x.km_start : "",
-        (minutes / 60).toFixed(2),
-        "",
-        "",
-      ];
-    });
-  const practice = (offset: number, n: number) => (
+  const entries =
+    recording !== "auto"
+      ? []
+      : d.lessons
+          .filter(
+            (x) =>
+              x.student_id === s.id &&
+              ["done", "interrupted"].includes(x.status),
+          )
+          .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+          .map((x) => {
+            const start = x.actual_start || x.starts_at,
+              end = x.actual_end || x.ends_at,
+              t = Math.round((Date.parse(end) - Date.parse(start)) / 60000);
+            minutes += t;
+            return [
+              new Date(start).toLocaleDateString("ro", {
+                timeZone: "Europe/Bucharest",
+              }),
+              (t / 60).toFixed(2),
+              clock(start),
+              clock(end),
+              x.km_start,
+              x.km_end,
+              x.km_end != null && x.km_start != null
+                ? x.km_end - x.km_start
+                : "",
+              (minutes / 60).toFixed(2),
+              "",
+              "",
+            ];
+          });
+  const rowsPerPage = recording === "compact" ? 40 : 20;
+  const practice = (offset: number) => (
     <>
-      {!offset && (
-        <>
-          <center>
-            <b>EVIDENȚA EFECTUĂRII ORELOR DE INSTRUIRE PRACTICĂ</b>
-          </center>
-          <br />
-          Categoria {line(s.category)}
-          <br />
-          Instructor {line(teacher, 70)}
-        </>
-      )}
-      <table data-grid="practica" className="road">
+      <div className="practiceTitle">
+        <b>Evidența efectuării orelor de instruire practică</b>
+        <br />
+        Categoria {line(s.category, 9)} {line(a.weeks, 9)} săptămâni{" "}
+        {line(
+          s.target_minutes ? Number((s.target_minutes / 60).toFixed(2)) : "",
+          10,
+        )}{" "}
+        ore
+        <br />
+        Instructor {line(teacher, 65)}
+      </div>
+      <table
+        data-grid={"practica-" + rowsPerPage}
+        className={rowsPerPage === 40 ? "road compactRoad" : "road"}
+      >
+        <colgroup>
+          {[8, 6, 8, 8, 17, 17, 7, 7, 11, 11].map((w, i) => (
+            <col key={i} style={{ width: w + "%" }} />
+          ))}
+        </colgroup>
         <tbody>
           <tr>
             <th rowSpan={2}>Data</th>
-            <th rowSpan={2}>Nr. ore efectuate</th>
+            <th rowSpan={2}>Nr. ore efec&shy;tuate</th>
             <th colSpan={2}>Durata</th>
             <th colSpan={3}>Km. parcurși</th>
-            <th rowSpan={2}>Ore cumulat</th>
+            <th rowSpan={2}>Ore cumu&shy;late</th>
             <th colSpan={2}>Confirmare</th>
           </tr>
           <tr>
@@ -252,7 +268,7 @@ function booklet(d: Data, m: Model) {
               "Cursant",
             ])}
           </tr>
-          {range(n).map((i) => (
+          {range(rowsPerPage).map((i) => (
             <tr key={i}>{cells(entries[offset + i] || Array(10).fill(""))}</tr>
           ))}
         </tbody>
@@ -410,10 +426,11 @@ function booklet(d: Data, m: Model) {
       </table>
     </>,
     <Theory />,
-    practice(0, 30),
-    practice(30, 33),
+    practice(0),
+    rowsPerPage === 40 ? <></> : practice(rowsPerPage),
   ];
-  for (let i = 63; i < entries.length; i += 33) pages.push(practice(i, 33));
+  for (let i = 2 * rowsPerPage; i < entries.length; i += rowsPerPage)
+    pages.push(practice(i));
   do {
     pages.push(<></>);
   } while (pages.length % 4);
@@ -881,6 +898,7 @@ export function Folio({
     ),
     [blank, empty] = useState(!!config.blank),
     [mode, layout] = useState("both"),
+    [recording, setRecording] = useState("hand"),
     [busy, set] = useState(false),
     [error, msg] = useState(""),
     [editable, allow] = useState(false),
@@ -994,6 +1012,17 @@ export function Folio({
           </select>
           {book && (
             <select
+              aria-label="Evidență practică"
+              value={recording}
+              onChange={(e) => setRecording(e.target.value)}
+            >
+              <option value="hand">40 rânduri goale • 20 + 20</option>
+              <option value="compact">40 rânduri goale • o pagină</option>
+              <option value="auto">Preia ședințele efectuate</option>
+            </select>
+          )}
+          {book && (
+            <select
               aria-label="Așezare caiet"
               value={mode}
               onChange={(e) => layout(e.target.value)}
@@ -1060,7 +1089,7 @@ export function Folio({
           <Dimensions
             pages={pages}
             school={d.schools[0]?.school_id || "demo"}
-            version={[type, mode, blank, revision].join("-")}
+            version={[type, mode, recording, blank, revision].join("-")}
           />
         )}
         {error && <p role="alert">{error}</p>}
@@ -1068,7 +1097,7 @@ export function Folio({
       <div
         ref={pages}
         className="folioPages"
-        key={[revision, type, mode, blank].join("-")}
+        key={[revision, type, mode, recording, blank].join("-")}
       >
         {group
           ? range(
@@ -1095,7 +1124,7 @@ export function Folio({
             ))
           : items.map((id) => {
               const model = record(d, id, blank);
-              const sheets = book ? booklet(d, model) : [];
+              const sheets = book ? booklet(d, model, recording) : [];
               const order =
                 mode === "read"
                   ? range(sheets.length).map((i) => [i + 1])

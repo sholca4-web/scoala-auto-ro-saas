@@ -73,6 +73,28 @@ try {
   await p.locator(".examhead colgroup").waitFor({ state: "attached" });
   assert(Math.abs((await cell.boundingBox()).width - after.width) < 1);
   await pick(3);
+  const road = p.locator("table.road").first();
+  assert.equal(await road.locator("tr").count(), 22);
+  const boxes = await road
+    .locator("tr:nth-child(3) td")
+    .evaluateAll((cells) =>
+      cells.map((c) => c.getBoundingClientRect().toJSON()),
+    );
+  assert.equal(boxes.length, 10);
+  assert(boxes[0].height >= (7.5 * 96) / 25.4);
+  assert(
+    boxes[4].width > 2 * boxes[0].width && boxes[8].width > boxes[0].width,
+  );
+
+  const practiceRows = p.locator(".road tr:nth-child(n+3)");
+  assert.equal(await practiceRows.count(), 40);
+  assert((await practiceRows.allTextContents()).every((t) => !t.trim()));
+  const practiceMode = p.getByLabel("Evidență practică");
+  await practiceMode.selectOption("compact");
+  assert.equal(await p.locator(".road").count(), 1);
+  assert.equal(await practiceRows.count(), 40);
+  await check("compact");
+  await practiceMode.selectOption("hand");
   for (const [mode, count] of [
     ["long", 4],
     ["side0", 1],
