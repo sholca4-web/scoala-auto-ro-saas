@@ -76,6 +76,44 @@ do $$ begin
   raise exception 'Instructor schimbă tipul';
  exception when insufficient_privilege then null; end;
 end $$;
+-- Același instructor și aceleași ID-uri locale, în două școli.
+reset role;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000003';
+do $$
+declare a uuid:='00000000-0000-0000-0000-000000000001'; b uuid:='00000000-0000-0000-0000-000000000002';
+begin
+ insert into auth.users values(auth.uid()); insert into members(school_id,user_id,role_name,display_name) values(b,auth.uid(),'admin','Test');
+ update members set role_name='instructor' where school_id=b and user_id=b;
+ insert into instructors(school_id,id,slot,categories) values(b,b,1,'{B}');
+ insert into vehicles(school_id,id,slot,plate,category,km,itp,rca) values(b,a,1,'TEST','B',0,current_date+30,current_date+30);
+ insert into students(school_id,id,registration,surname,given_name,category) values(b,a,'2','X','Y','B');
+ insert into exams(school_id,student_id,starts_at) values(b,a,now()),(a,a,now());
+end $$;
+set local role authenticated;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
+do $$
+declare a uuid:='00000000-0000-0000-0000-000000000001'; b uuid:=auth.uid();
+begin
+ if (select count(*) from my_schools())<>2 or (select count(*) from exams)<>1 or
+ (select count(*) from vehicles)<>1 or exists(select from vehicles where school_id=b) then raise exception 'Coliziune între școli'; end if;
+ begin
+  insert into fuel(school_id,instructor_id,vehicle_id,km,liters,amount) values(b,b,a,1,1,1);
+  raise exception 'Alocare din altă școală acceptată';
+ exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+-- Cursantul vede numai fișa proprie chiar dacă identificatorii coincid.
+insert into auth.users values ('00000000-0000-0000-0000-000000000004');
+insert into members(school_id,user_id,role_name,display_name)
+ select school_id,'00000000-0000-0000-0000-000000000004','student','Test' from schools;
+update students set portal_id='00000000-0000-0000-0000-000000000004' where registration='1';
+insert into identities(school_id,student_id)
+ select school_id,id from students where registration='2' and school_id='00000000-0000-0000-0000-000000000002';
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000004';
+set local role authenticated;
+do $$ begin
+ if (select count(*) from identities)<>1 or (select count(*) from exams)<>1 then raise exception 'Fișe amestecate'; end if;
+end $$;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 reset role;
 update licenses set expires_at=now()-interval '1 minute';
@@ -88,6 +126,6 @@ reset role;
 update licenses set status='suspended';
 set local role authenticated;
 do $$ begin
- if exists(select from students) then raise exception 'Suspension'; end if;
+ if exists(select from students) or exists(select from my_schools()) then raise exception 'Suspension'; end if;
 end $$;
 rollback;

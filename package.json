@@ -2,7 +2,7 @@
   "name": "scoala-auto-ro-saas",
   "private": true,
   "scripts": {
-    "test": "node tests/run.mjs db/001.sql db/002.sql db/003.sql db/004.sql tests/security.sql",
+    "test": "node tests/run.mjs db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql tests/security.sql",
     "dev": "next dev",
     "build": "next build --webpack && node tests/cache.mjs",
     "start": "serve out -l 3000",

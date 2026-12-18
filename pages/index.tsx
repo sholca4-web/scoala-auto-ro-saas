@@ -94,6 +94,9 @@ export default function Home() {
     data: d,
     user,
     login,
+    choices,
+    busy,
+    switchSchool,
     sync,
     save,
     error,
@@ -126,29 +129,52 @@ export default function Home() {
     return (
       <div className="login">
         {logo}
-        {db && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              login(
-                String(f.get("email")),
-                String(f.get("password")),
-                String(f.get("school")),
-              ).catch((e) => notice(e.message));
-            }}
-          >
-            <input name="email" placeholder="E-mail" type="email" required />
-            <input
-              name="password"
-              placeholder="Parolă"
-              type="password"
-              required
-            />
-            <input name="school" placeholder="ID școală (opțional)" />
-            <button className="primary">Autentificare</button>
+        {db && choices.length > 0 ? (
+          <>
+            <h2>Alege școala</h2>
+            {choices.map((m) => (
+              <button
+                disabled={busy}
+                className="secondary"
+                key={m.school_id}
+                onClick={() =>
+                  login(undefined, undefined, m.school_id).catch((e) =>
+                    notice(e.message),
+                  )
+                }
+              >
+                {m.name} ·{" "}
+                {m.school_id === "owner" ? "SaaS" : m.school_id.slice(-8)}
+              </button>
+            ))}
             <p>{error}</p>
-          </form>
+            <button onClick={logout}>Deconectare</button>
+          </>
+        ) : (
+          db && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                login(String(f.get("email")), String(f.get("password"))).catch(
+                  (e) => notice(e.message),
+                );
+              }}
+            >
+              <input name="email" placeholder="E-mail" type="email" required />
+              <input
+                name="password"
+                placeholder="Parolă"
+                type="password"
+                required
+              />
+
+              <button disabled={busy} className="primary">
+                Autentificare
+              </button>
+              <p>{error}</p>
+            </form>
+          )
         )}
       </div>
     );
@@ -499,6 +525,12 @@ export default function Home() {
               <small>{db ? "Cont conectat" : "Mod demonstrativ"}</small>
             </div>
           </div>
+          {choices.length > 1 && (
+            <button disabled={!online} onClick={switchSchool}>
+              <Building2 />
+              Schimbă școala
+            </button>
+          )}
           <small>MENIU PRINCIPAL</small>
           {access[role].filter((n: number) => n < 6 || n === 9).map(nav)}
           {admin && (

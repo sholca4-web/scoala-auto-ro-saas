@@ -13,7 +13,7 @@ Deschide http://localhost:3000 pe același calculator. Pentru test automat, rule
 
 **Demo local**. Fără variabile Supabase se creează o școală fictivă în IndexedDB. Nu introduce date personale în acest mod. Demo-ul simulează administratorul, fără controlul serverului. Pentru resetare șterge datele site-ului.
 
-**Pilot conectat**. Rulează în ordine db/001.sql, db/002.sql, db/003.sql, db/004.sql în proiectul Supabase dedicat, o singură dată. Urmează configurarea Auth și Data API de mai jos. Copiază .env.example în .env.local și completează URL-ul și cheia publică. Reconstruiește aplicația după configurare. Publică numai directorul out pe un domeniu dedicat, cu HTTPS și fără cache persistent pentru sw.js. Nu transmite chei privilegiate în client. Creează utilizatorii în Supabase Auth înainte de atribuirea UUID-urilor din Echipă. Prima emitere pentru fiecare tip de document numerotat se face din contul de administrator.
+**Pilot conectat**. Rulează în ordine db/001.sql, db/002.sql, db/003.sql, db/004.sql, db/005.sql în proiectul Supabase dedicat, o singură dată. Urmează configurarea Auth și Data API de mai jos. Copiază .env.example în .env.local și completează URL-ul și cheia publică. Reconstruiește aplicația după configurare. Publică numai directorul out pe un domeniu dedicat, cu HTTPS și fără cache persistent pentru sw.js. Nu transmite chei privilegiate în client. Creează utilizatorii în Supabase Auth înainte de atribuirea UUID-urilor din Echipă. Prima emitere pentru fiecare tip de document numerotat se face din contul de administrator.
 
 | Director | Responsabilitate |
 |---|---|
@@ -77,7 +77,7 @@ Verifică RLS prin JWT reale pentru fiecare rol, concurența cu sesiuni separate
 
 ## Editor de documente și caietul cursantului
 
-Pentru o instalare existentă cu primele trei migrații aplicate, rulează numai db/004.sql înainte de actualizarea clientului. Aceasta introduce drafts și extinde sincronizarea tranzacțională. Administratorul și secretariatul lucrează cu toate formularele. Instructorul poate vedea și completa doar caietul elevilor alocați.
+Pentru o instalare existentă cu primele trei migrații aplicate, rulează db/004.sql și db/005.sql înainte de actualizarea clientului. Aceasta introduce drafts și extinde sincronizarea tranzacțională. Administratorul și secretariatul lucrează cu toate formularele. Instructorul poate vedea și completa doar caietul elevilor alocați.
 
 1. Din Elevi sau Dosare alege Documente în dreptul elevului. Instructorii folosesc butonul Caiet.
 2. Selectează formularul. Datele preluate din fișă pot fi corectate pe document. Salvează pentru a păstra exemplarul elevului. Modificările din editor nu rescriu fișa sursă. „Reia datele elevului” înlocuiește modificările locale cu valorile actuale. Verifică și semnează din nou după editare.
@@ -87,3 +87,13 @@ Pentru o instalare existentă cu primele trei migrații aplicate, rulează numai
 6. Administratorul poate salva titlul și textul generic sau fundalul și pozițiile rubricilor automate ca model pentru școală. Folosește numai modele goale, fără date personale. Rubricile cu text liber din imagine apar doar în exemplarul elevului.
 
 Documentele sunt modele de lucru. Datele dinamice, inclusiv ședințele și soldurile, pot evolua după salvare. Pentru arhivă exportă exemplarul final semnat ca PDF. Editorul nu este un sistem de arhivare juridică sau de semnare calificată.
+
+## Separarea conturilor și a școlilor
+
+Pentru o instalare cu 001–004 aplicate, rulează db/005.sql în proiectul Supabase înainte de a publica noul client. Sincronizează mai întâi dispozitivele care au operații în așteptare. După actualizare, autentifică-te din nou.
+
+- Folosește câte un cont Auth individual pentru fiecare persoană. Un administrator adaugă contul la școală și îi atribuie rolul local. Drepturile pot diferi între școli.
+- Un singur acces activ deschide școala direct. Pentru mai multe, utilizatorul alege școala după autentificare și poate folosi „Schimbă școala” când are internet. Salvează formularele înainte de schimbare. Administratorul platformei are o vedere separată pentru licențe.
+- Accesul este verificat prin RLS. Funcția my_schools returnează doar apartenențele active ale contului și informațiile necesare despre licență. Tabelele operaționale sunt încărcate pentru o singură școală.
+- Sesiunea conectată aparține filei browserului. Pentru a reîncărca offline este necesară o sesiune validă în acea filă și o verificare online în ultimele 24 de ore. Deconectarea elimină copiile sincronizate ale contului. Loturile nesincronizate sunt păstrate separat în IndexedDB pentru a nu pierde modificări. Nu folosi același profil de browser pe dispozitive partajate pentru date sensibile. Memoria locală nu este criptată de aplicație. Revocarea accesului necesită reconectare pentru a fi detectată.
+- Demo rămâne un singur spațiu fictiv local. Testele SQL folosesc inclusiv identificatori identici în două școli. Testul tests/schools.mjs se rulează cu serviciul local de test precizat în fișier și simulează răspunsurile Supabase.
