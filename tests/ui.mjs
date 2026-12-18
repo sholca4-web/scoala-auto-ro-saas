@@ -1,0 +1,36 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({args:['--no-sandbox']})
+try{
+const page=await browser.newPage({viewport:{width:1380,height:910}})
+page.setDefaultTimeout(5000)
+page.on('pageerror',console.error)
+await page.goto('http://localhost:3000')
+const click=name=>page.getByText(name,{exact:true}).first().click()
+await page.locator('.lesson').first().waitFor()
+console.log(await page.locator('h1').innerText())
+await page.screenshot({path:'../work/d.png'})
+await page.locator('.lesson').first().click()
+await click('Salvează')
+await click('În curs')
+for(const pad of await page.locator('canvas').all()){
+await pad.scrollIntoViewIfNeeded()
+const b=await pad.boundingBox()
+await page.mouse.move(b.x+15,b.y+30);await page.mouse.down();await page.mouse.move(b.x+70,b.y+50,{steps:10});await page.mouse.up()}
+await click('Salvează')
+await page.getByText('Finalizată').first().waitFor()
+await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
+await page.context().setOffline(true)
+await page.reload()
+await page.getByText('Finalizată').first().waitFor()
+await page.setViewportSize({width:375,height:812})
+assert(await page.evaluate(()=>document.body.scrollWidth<=375))
+await page.locator('.mobile').click()
+await page.locator('aside').getByText('Elevi',{exact:true}).click()
+await click('Elev nou')
+await page.fill('[name=given_name]','Ana')
+await page.fill('[name=surname]','Test')
+await click('Salvează')
+await page.getByText('Ana Test').first().waitFor()
+console.log('mobile, signatures, offline, registration OK')
+}finally{await browser.close()}

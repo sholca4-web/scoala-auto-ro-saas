@@ -1,0 +1,109 @@
+import {useState,useEffect} from 'react'
+import {LayoutDashboard,CalendarDays,Users,CarFront,Wallet,Settings,FileText,Clock3,Plus,ChevronLeft,ChevronRight,ArrowUpRight,Menu,Moon,Sun,Bell,CloudCheck,LogOut,GraduationCap,Search,ShieldCheck,TriangleAlert,Check,Printer,Download,RefreshCw,Building2,Play,History,UserRound,ChevronsUpDown} from 'lucide-react'
+import {useSession,db} from '../lib/session'
+import {Row,Op,uid,date,docs,names,stages} from '../lib/data'
+import {Form,Dialog,accountForm} from '../lib/forms'
+import {full,studentForm,options,categories,Print,papers,missing,complete} from '../lib/students'
+import {labels,booking,drive,cancelled} from '../lib/drive'
+const sections=['Panou general','Elevi','Calendar','Dosare','Flotă auto','Financiar','Echipă','Setări','Jurnal','Școli']
+const icons=[LayoutDashboard,Users,CalendarDays,FileText,CarFront,Wallet,Users,Settings,History,Building2]
+const access:Row={admin:[0,1,2,3,4,5,6,7,8],office:[0,1,2,3,4,5],instructor:[0,1,2,4],student:[0,1,2,3,5],owner:[9]}
+const clock=(s:string)=>new Date(s).toLocaleTimeString('ro',{hour:'2-digit',minute:'2-digit'})
+const dayOf=(s:string)=>new Date(s).toLocaleDateString('sv-SE')
+const roman=(day:string,opts:any)=>new Date(day+'T12:00').toLocaleDateString('ro',opts)
+const money=(n:number)=>n.toLocaleString('ro-RO')+' lei'
+const initials=(n:string)=>n.split(' ').map(a=>a[0]).slice(0,2).join('')
+export default function Home(){
+const {data:d,user,login,sync,save,error,notice,online,pending,locked,logout}=useSession()
+const [page,setPage]=useState(0),[form,open]=useState<Form>(),[mode,theme]=useState('auto'),[drawer,toggle]=useState(false),[offset,move]=useState(0),[q,search]=useState(''),[selected,select]=useState<string[]>([]),[print,setPrint]=useState<any>(),[filter,stage]=useState('')
+useEffect(()=>{document.documentElement.dataset.mode=mode},[mode])
+const logo=<div className="brand"><img width="38" src="/icon.svg"/>AutoPilot <em>PRO</em></div>
+if(!user)return <div className="login">{logo}{db&&<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);login(String(f.get('email')),String(f.get('password')),String(f.get('school'))).catch(e=>notice(e.message))}}><input name="email" placeholder="E-mail" type="email" required/><input name="password" placeholder="Parolă" type="password" required/><input name="school" placeholder="ID școală (opțional)"/><button className="primary">Autentificare</button><p>{error}</p></form>}</div>
+const role=user.role,admin=role==='admin',staff=admin||role==='office',write=!locked&&role!=='student',p=role==='owner'?9:page
+const go=(n:number)=>{setPage(n);search('');stage('');toggle(false)}
+const school=d.schools[0]||{},day=date(offset),students=Object.fromEntries(d.students.map(s=>[s.id,full(s)])),cars=Object.fromEntries(d.vehicles.map(x=>[x.id,x.plate])),teachers=Object.fromEntries(d.instructors.filter(i=>i.slot).map(i=>[i.id,d.members.find(x=>x.user_id===i.id)?.display_name||'Instructor']))
+const agenda=d.lessons.filter(l=>dayOf(l.starts_at)===day).sort((a,b)=>a.starts_at.localeCompare(b.starts_at))
+const ready=d.students.filter(s=>complete(d,s.id)).length,total=d.students.length
+const alerts=[...d.vehicles.flatMap(v=>['itp','rca','casco','vignette','tachograph'].map(k=>[k.toUpperCase(),v.plate,v[k]])),...d.instructors.map(i=>['Atestat',teachers[i.id],i.certificate_until]),...d.documents.map(x=>[docs[x.kind],students[x.student_id],x.expires_on])].filter(x=>x[2]&&x[2]<=date(30)).sort((a,b)=>a[2].localeCompare(b[2]))
+const income=d.payments.reduce((a,x)=>a+Number(x.amount),0)
+const add=(table:string,title:string,fields:Row,initial:Row={},extra?:(v:Row)=>Op[])=>open({title,fields,initial,submit:v=>{const row={...v,id:initial.id||uid(),revision:initial.revision};return save({table,row,edit:!!initial.id},...extra?.(row)||[])}})
+function issue(ids:string[]){open({title:'Tipărire A4',button:'Tipărește / Salvează PDF',fields:Object.fromEntries(papers.map(k=>[k,[k,'checkbox',true]])),initial:{[papers[1]]:true},submit:v=>{
+if(!ids.length)throw Error('Selectează elevi')
+const types=papers.filter(t=>v[t]);if(!types.length)throw Error('Alege un document')
+if(types.some(t=>t!==papers[5]&&t!==papers[6])){
+const errors=d.students.filter(s=>ids.includes(s.id)&&missing(d,s)).map(s=>full(s)+' — '+missing(d,s))
+if(errors.length)throw Error(errors.join(' • '))}
+if(types.includes(papers[5])&&!d.payments.some(x=>ids.includes(x.student_id)))throw Error('Nu există plăți')
+setPrint({ids,types});setTimeout(()=>window.print(),150)}})}
+function action(label:string,fn:()=>void,Icon=Plus){return <button className="primary" onClick={fn}><Icon/>{label}</button>}
+const schedule=()=>open(booking(d,day,save))
+const addStudent=()=>open(studentForm(d,save,teachers))
+const nav=(n:number)=>{const Icon=icons[n];return <button key={n} className={p===n?'chosen':''} onClick={()=>go(n)}><Icon/>{sections[n]}</button>}
+const agendaBox=<section className="agenda"><header><h2>{p===0?'Programul zilei':'Ședințe practice'}</h2>{p===0?<button className="link" onClick={()=>go(2)}>Vezi calendarul <ArrowUpRight/></button>:<button onClick={()=>move(0)}>Astăzi</button>}</header>
+<div className="week"><button aria-label="Înapoi" onClick={()=>move(offset-7)}><ChevronLeft/></button>
+{Array.from({length:7},(_,i)=>offset-(new Date(day+'T12:00').getDay()+6)%7+i).map(n=><button key={n} className={n===offset?'today':''} onClick={()=>move(n)}><small>{roman(date(n),{weekday:'short'}).slice(0,3)}</small><b>{date(n).slice(-2)}</b></button>)}<button aria-label="Înainte" onClick={()=>move(offset+7)}><ChevronRight/></button></div>
+{!agenda.length&&<p>Nu sunt ședințe în această zi.</p>}
+{agenda.map((l,i)=><button className="lesson" key={l.id} onClick={()=>write&&['planned','active'].includes(l.status)?open(drive(d,l,save)):alert(l.notes||labels[l.status])}><div><strong>{clock(l.starts_at)}</strong><small>{clock(l.ends_at)}</small></div><i className={'avatar a'+i%4}>{initials(students[l.student_id]||'—')}</i><div className="grow"><strong>{students[l.student_id]}</strong><small>{teachers[l.instructor_id]||'Conducere'} · {cars[l.vehicle_id]||'Practică'}</small></div><span className={'badge '+l.status}>{labels[l.status]}</span><ChevronRight/></button>)}</section>
+const warning=<section><header><h2>Expirări apropiate</h2><span className="badge warn">{alerts.length}</span></header>{alerts.map(([type,name,due],i)=>{const days=Math.round((Date.parse(due)-Date.parse(date()))/86400000);return <div className="line" key={i}><i className={'avatar '+(days<=3?'a3':'a2')}><TriangleAlert/></i><div className="grow"><strong>{type}</strong><small>{name}</small></div><span className={'badge '+(days<=3?'late_cancel':'warn')}>{days<0?'Expirat':days+' zile'}</span></div>})}{!alerts.length&&<p>Nicio expirare în următoarele 30 de zile.</p>}</section>
+const cards:any[]=[[Users,'Elevi înscriși',total,1],[CalendarDays,'Ședințe azi',d.lessons.filter(x=>dayOf(x.starts_at)===date()&&!cancelled(x)).length,2],[CarFront,'Vehicule active',d.vehicles.filter(x=>x.slot).length,4],[Wallet,'Încasări totale',money(income),5]]
+function table(head:string[],rows:any[][]){return <div className="scroll"><table><thead><tr>{head.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table>{!rows.length&&<p>Nu există înregistrări.</p>}</div>}
+const visible=d.students.filter(s=>(full(s)+' '+s.registration).toLowerCase().includes(q.toLowerCase())&&(!filter||s.status===filter))
+const alertsPage=()=>open({title:'Notificări',fields:{},extra:warning,button:'Închide',submit:()=>{}})
+return <><div className="app">
+{drawer&&<div className="backdrop" onClick={()=>toggle(false)}/>}
+<aside className={drawer?'show':''}>{logo}<div className="school"><Building2/><div><strong>{role==='owner'?'Platformă SaaS':school.name}</strong><small>{db?'Cont conectat':'Mod demonstrativ'}</small></div></div>
+<small>MENIU PRINCIPAL</small>{access[role].filter((n:number)=>n<6||n===9).map(nav)}
+{admin&&<><small>ADMINISTRARE</small>{[6,8,7].map(nav)}</>}
+<div className="fill"/><button onClick={()=>sync().catch(e=>notice(e.message))}><CloudCheck/>{pending?pending+' în așteptare':online?'Conectat':'Offline'}</button>
+<div className="profile"><i className="avatar">{initials(user.name)}</i><div className="grow"><strong>{user.name}</strong><small>{({admin:'Administrator',office:'Secretariat',student:'Elev',instructor:'Instructor',owner:'Super Admin'} as Row)[role]}</small></div>{db&&<button onClick={logout}><LogOut/></button>}</div></aside>
+<main><div className="top"><button className="mobile" onClick={()=>toggle(true)}><Menu/></button><strong>{sections[p]}</strong><div className="fill"/><button title="Temă" onClick={()=>theme(mode==='auto'?'dark':mode==='dark'?'light':'auto')}>{mode==='dark'?<Sun/>:<Moon/>}</button><button className="bell" onClick={alertsPage}><Bell/>{!!alerts.length&&<i/>}</button><i className="avatar">{initials(user.name)}</i></div>
+<div className="content">
+{(locked||error||pending>0)&&<p role="alert">{locked?'Licență în mod citire. ':''}{error} {pending>0&&<button onClick={()=>sync().then(()=>notice('')).catch(e=>notice(e.message))}>Reîncearcă sincronizarea ({pending})</button>}</p>}
+<header className="heading"><div><h1>{p===0?'Bună, '+user.name.split(' ')[0]+'!':sections[p]}</h1><p>{roman(p===2?day:date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p></div><div className="actions">
+{write&&staff&&p===0&&<button className="secondary" onClick={addStudent}><Users/>Elev nou</button>}
+{write&&[0,2].includes(p)&&action('Ședință nouă',schedule)}
+{write&&staff&&p===1&&action('Elev nou',addStudent)}
+{p===9&&action('Școală nouă',()=>open(accountForm(undefined,()=>sync())))}
+</div></header>
+{p===0&&<><div className="cards">{cards.filter(c=>access[role].includes(c[3])).map(([Icon,label,value,n],i)=><button key={n} onClick={()=>go(n)}><i className={'avatar a'+i}><Icon/></i><div><small>{label}</small><b>{value}</b></div><ArrowUpRight/></button>)}</div>
+<div className="columns">{agendaBox}<div>{staff&&<section><header><h2>Starea dosarelor</h2><button className="link" onClick={()=>go(3)}><ArrowUpRight/></button></header><div className="ringbox"><div className="ring" style={{background:'conic-gradient(#624de8 '+100*ready/(total||1)+'%, #ffb85c 0)'}}><div><b>{total}</b><small>Dosare</small></div></div><div className="grow">{['Complete','Incomplete'].map((k,i)=><div className="legend" key={k}><i/>{k}<b>{i?total-ready:ready}</b></div>)}</div></div></section>}{warning}</div></div></>}
+{p===2&&agendaBox}
+{[1,3].includes(p)&&<section><header><input placeholder="Caută elev…" value={q} onChange={e=>search(e.target.value)}/><select value={filter} onChange={e=>stage(e.target.value)}><option value="">Toate etapele</option>{stages.map((k,i)=><option value={k} key={k}>{names[i]}</option>)}</select>{staff&&action('Tipărește ('+selected.length+')',()=>issue(selected),Printer)}</header>
+{table(['Elev','Categorie','Etapă','Ore','Dosar','Acțiuni'],visible.map(s=>[<label>{staff&&<input type="checkbox" checked={selected.includes(s.id)} onChange={e=>select(e.target.checked?[...selected,s.id]:selected.filter(x=>x!==s.id))}/>}{full(s)}</label>,s.category,names[stages.indexOf(s.status)],(d.lessons.filter(l=>l.student_id===s.id&&l.status==='done').reduce((n,l)=>n+(Date.parse(l.actual_end||l.ends_at)-Date.parse(l.actual_start||l.starts_at))/3600000,0)).toFixed(1)+' / '+s.target_minutes/60,role==='instructor'?'—':complete(d,s.id)?'Complet':'Incomplet',<div className="actions">{staff&&write&&<button onClick={()=>open(studentForm(d,save,teachers,s))}>Editează</button>}{staff&&<button onClick={()=>issue([s.id])}><Printer/></button>}{staff&&write&&<button onClick={()=>open({title:'Examen',fields:{kind:['Probă',options(['sala','traseu'])],starts_at:['Data','datetime-local']},submit:v=>save({table:'exams',row:{...v,id:uid(),student_id:s.id}})})}>Examen</button>}</div>]))}
+{p===3&&table(['Elev','Act','Validat','Expiră'],d.documents.filter(x=>visible.some(s=>s.id===x.student_id)).map(x=>[students[x.student_id],docs[x.kind],x.verified?'Da':'Nu',x.expires_on]))}
+<h3>Examene</h3>{table(['Elev','Data','Probă'],d.exams.map(x=>[students[x.student_id],new Date(x.starts_at).toLocaleString('ro'),x.kind]))}</section>}
+{p===4&&<>
+<section><header><h2>Vehicule</h2>{admin&&write&&action('Vehicul',()=>vehicle())}</header>
+{table(['Număr','Cat.','Km','ITP','RCA','Consum l/100 km',''],d.vehicles.map(v=>{
+const fills=d.fuel.filter(x=>x.vehicle_id===v.id).sort((a,b)=>a.km-b.km)
+const km=fills.length?fills[fills.length-1].km-fills[0].km:0
+return [v.plate,v.category,v.km,v.itp,v.rca,km?(100*fills.slice(1).reduce((a,b)=>a+Number(b.liters),0)/km).toFixed(2):'—',admin&&write&&<button onClick={()=>vehicle(v)}>Editează</button>]}))}
+</section>
+<section><header><h2>Alimentări PECO</h2>{write&&action('Alimentare',()=>add('fuel','Plin de carburant',{vehicle_id:['Vehicul',cars],instructor_id:['Instructor',teachers],station:['Stație'],km:['Km','number'],liters:['Litri','number'],amount:['Lei','number'],filled_at:['Data','datetime-local']}))}</header>
+{table(['Vehicul','Stație','Km','Litri','Cost'],d.fuel.map(x=>[cars[x.vehicle_id],x.station,x.km,x.liters,money(x.amount)]))}</section>
+<section><header><h2>Foi de parcurs</h2>{write&&action('Traseu',()=>add('trips','Foaie de parcurs',{vehicle_id:['Vehicul',cars],instructor_id:['Instructor',teachers],departed_at:['Plecare','datetime-local'],route:['Traseu'],km_start:['Km plecare','number'],km_end:['Km sosire','number']}))}</header>
+{table(['Vehicul','Data','Traseu','Distanță'],d.trips.map(x=>[cars[x.vehicle_id],dayOf(x.departed_at),x.route,x.km_end-x.km_start]))}</section>{warning}</>}
+{p===5&&<><section><header><h2>Solduri</h2>{staff&&write&&action('Adaugă rată',()=>add('charges','Obligație de plată',{student_id:['Elev',students],kind:['Tip',options(['Școlarizare','Rată','Ore suplimentare'])],amount:['Lei','number'],due_on:['Scadență','date']}))}</header>
+{table(['Elev','Tip','Scadență','Total','Achitat','Stare',''],d.charges.map(c=>{const paid=d.payments.filter(x=>x.charge_id===c.id).reduce((a,b)=>a+Number(b.amount),0);return [students[c.student_id],c.kind,c.due_on,money(c.amount),money(paid),paid>=c.amount?'Integral':paid?'Parțial':'Neachitat',staff&&write&&paid<c.amount&&<button className="link" onClick={()=>payment(c,paid)}>Încasează</button>]}))}</section>
+<section><header><h2>Încasări • {money(income)}</h2>{staff&&action('CSV',csv,Download)}</header>{table(['Data','Elev','Metodă','Sumă',''],d.payments.map(x=>[dayOf(x.paid_at),students[x.student_id],x.method,money(x.amount),staff&&<button onClick={()=>{setPrint({ids:[x.student_id],types:[papers[5]],payment:x.id});setTimeout(()=>window.print(),150)}}><Printer/></button>]))}</section></>}
+{p===6&&<section><header><h2>Membri</h2>{write&&action('Membru',()=>open({title:'Membru Supabase Auth',fields:{user_id:['UUID utilizator'],display_name:['Nume'],role_name:['Rol',options(['admin','office','instructor','student'])],slot:['Slot instructor','number',true],certificate_until:['Atestat','date',true]},submit:({slot,certificate_until,...v})=>save({table:'members',row:{...v,enabled:true}},...v.role_name==='instructor'?[{table:'instructors',row:{id:v.user_id,slot,certificate_until,categories:Object.keys(categories)}}]:[])}))}</header>
+{table(['Nume','Rol','Stare',''],d.members.map(m=>[m.display_name,m.role_name,m.enabled?'Activ':'Inactiv',m.user_id!==user.id&&write&&<button onClick={()=>save({table:'members',edit:true,row:{user_id:m.user_id,enabled:!m.enabled}}).catch(e=>notice(e.message))}>{m.enabled?'Dezactivează':'Activează'}</button>]))}
+{write&&action('Alocă vehicul',()=>add('assignments','Alocare',{vehicle_id:['Vehicul',cars],instructor_id:['Instructor',teachers]}))}{table(['Instructor','Vehicul'],d.assignments.map(x=>[teachers[x.instructor_id],cars[x.vehicle_id]]))}</section>}
+{p===7&&<section><h2>{school.name}</h2><p>{school.address} • CUI {school.cui} • ARR {school.arr_number}</p><p>Pauză între ședințe {school.buffer_minutes} min</p>{write&&action('Modifică datele',()=>open({title:'Datele școlii',initial:school,fields:{name:['Denumire'],cui:['CUI'],address:['Adresă'],arr_number:['Autorizație ARR'],buffer_minutes:['Pauză în minute','number'],logo_path:['URL logo','url',true],stamp_path:['URL ștampilă','url',true],contract_text:['Clauze contract','text',true]},submit:v=>save({table:'schools',edit:true,row:{...v,school_id:user.school}})}),Settings)}
+<h3>Licență</h3><p>{d.licenses[0]?.status} • {d.licenses[0]?.expires_at.slice(0,10)}</p>{db&&action('Verifică cheia',()=>open({title:'Licență',fields:{k:['Cheie','password']},submit:async({k})=>{const {data,error}=await db!.rpc('validate_key',{s:user.school,k});if(error||!data)throw Error('Cheie invalidă sau expirată');alert('Cheie validă')}}),ShieldCheck)}</section>}
+{p===8&&<section>{table(['Data','Entitate','Operație','Autor'],d.audit.slice().reverse().map(x=>[new Date(x.happened_at).toLocaleString('ro'),x.entity,x.operation,x.actor]))}</section>}
+{p===9&&<section>{table(['Școală','Status','Expirare','Instructori','Vehicule',''],d.licenses.map(l=>[d.schools.find(s=>s.school_id===l.school_id)?.name,l.status,l.expires_at.slice(0,10),l.max_instructors,l.max_vehicles,<button onClick={()=>open(accountForm(l,()=>sync()))}>Modifică</button>]))}</section>}
+</div></main>{form&&<Dialog form={form} close={()=>open(undefined)}/>}</div>
+{print&&<Print d={print.payment?{...d,payments:d.payments.filter(x=>x.id===print.payment)}:d} {...print}/>}</>
+function vehicle(v?:Row){add('vehicles','Vehicul',{plate:['Număr'],category:['Categorie',categories],slot:['Slot','number',true],vin:['Șasiu'],coupling:['Cuplaj','text',true],trailer:['Remorcă','text',true],km:['Km','number'],itp:['ITP','date'],rca:['RCA','date'],casco:['CASCO','date',true],vignette:['Rovinietă','date',true],tachograph:['Tahograf','date',true]},v)}
+function payment(c:Row,paid:number){open({title:'Încasare',fields:{amount:['Lei','number'],method:['Metodă',options(['Numerar','Card','Transfer'])]},initial:{amount:c.amount-paid},submit:v=>{
+if(v.amount<=0||v.amount>c.amount-paid)throw Error('Sumă invalidă')
+const id=uid(),student_id=c.student_id,ops:Op[]=[{table:'payments',row:{...v,id,student_id,charge_id:c.id,paid_at:new Date().toISOString()}}]
+let series=d.series.find(x=>x.kind==='chitanta'),template=d.templates.find(x=>x.kind==='chitanta')
+if((!series||!template)&&!admin)throw Error('Administratorul trebuie să configureze prima chitanță')
+if(!series){series={id:uid(),kind:'chitanta',prefix:'CH'};ops.push({table:'series',row:series})}
+if(!template){template={id:uid(),kind:'chitanta',version:1,html:'<article>Chitanță</article>'};ops.push({table:'templates',row:template})}
+ops.push({table:'printed',row:{id:uid(),student_id,payment_id:id,template_id:template.id,series_id:series.id,...(!db?{number:d.printed.length+1}:{})}})
+return save(...ops)}})}
+function csv(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeffData;Elev;Sumă;Metodă\n'+d.payments.map(x=>[x.paid_at,students[x.student_id],x.amount,x.method].map(v=>'"'+String(v).replace(/^[\s=+@-]/,"'").replaceAll('"','""')+'"').join(';')).join('\n')],{type:'text/csv'}));a.download='incasari.csv';a.click();URL.revokeObjectURL(a.href)}
+}
