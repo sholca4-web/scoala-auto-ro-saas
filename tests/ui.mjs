@@ -53,6 +53,10 @@ try {
     mimeType: "image/png",
     buffer: Buffer.from(sample, "base64"),
   });
+  await click("Citește datele");
+  await page.getByText("Completează fișa").waitFor({ timeout: 20000 });
+  assert.equal(await page.inputValue("[name=cnp]"), "");
+  await click("Completează fișa");
   await page.getByText(/câmpuri preluate/).waitFor({ timeout: 20000 });
   assert.equal(await page.inputValue("[name=cnp]"), "1999999999999");
   await page.fill("[name=given_name]", "Ana");

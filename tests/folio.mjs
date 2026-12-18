@@ -57,6 +57,21 @@ try {
     await pick(i);
     await check(i);
   }
+  await pick(1);
+  await click("Ajustează tabelul");
+  const cell = p.locator(".examhead tr").nth(4).locator("td").nth(2);
+  const before = await cell.boundingBox();
+  await cell.click();
+  await click("Mai lată");
+  await click("Rând +");
+  await click("Salvează formatul");
+  await p.getByText(/Format salvat/).waitFor();
+  const after = await cell.boundingBox();
+  assert(after.width > before.width && after.height > before.height);
+  await pick(2);
+  await pick(1);
+  await p.locator(".examhead colgroup").waitFor({ state: "attached" });
+  assert(Math.abs((await cell.boundingBox()).width - after.width) < 1);
   await pick(3);
   for (const [mode, count] of [
     ["front", 2],

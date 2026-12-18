@@ -1,3 +1,4 @@
+import { Dimensions } from "./dimensions";
 import { useState, useRef } from "react";
 import { Data, Row } from "./data";
 import { full, missing } from "./students";
@@ -59,7 +60,7 @@ function Schedule({ g }: { g: Row }) {
           pentru pregătirea teoretică
         </b>
       </center>
-      <table>
+      <table data-grid="orar">
         <tbody>
           <tr>
             <th rowSpan={3}>Zilele</th>
@@ -97,7 +98,7 @@ function Theory() {
       <center>
         <b>Pregătirea teoretică</b>
       </center>
-      <table className="theoryGrid">
+      <table data-grid="teorie" className="theoryGrid">
         <tbody>
           <tr>
             {[0, 1, 3].map((i) => (
@@ -139,7 +140,7 @@ function Theory() {
       <center>
         <b>Rezultate obținute la testele de verificare a cunoștințelor</b>
       </center>
-      <table>
+      <table data-grid="rezultate">
         <tbody>
           <tr>
             {cells(
@@ -230,7 +231,7 @@ function booklet(d: Data, m: Model) {
           Instructor {line(teacher, 70)}
         </>
       )}
-      <table className="road">
+      <table data-grid="practica" className="road">
         <tbody>
           <tr>
             <th rowSpan={2}>Data</th>
@@ -287,7 +288,7 @@ function booklet(d: Data, m: Model) {
       <center>
         <b>Plan de învățământ (extras)</b>
       </center>
-      <table className="plan">
+      <table data-grid="plan" className="plan">
         <tbody>
           <tr>
             {["Categorii", "Mențiuni", "Durata minimă (săptămâni)"].map((t) => (
@@ -391,7 +392,7 @@ function booklet(d: Data, m: Model) {
         </div>
       ))}
       <b>Luat la cunoștință rezultat evaluare practică</b>
-      <table>
+      <table data-grid="evaluari">
         <tbody>
           <tr>
             {cells(["Cursant " + name, "Instructor auto " + (teacher || "")])}
@@ -427,7 +428,10 @@ function ExamHeader({ county, count }: { county?: string; count: number }) {
       vehiculelor
       <br />
       Nr. ……………… din …………………
-      <table className="examhead">
+      <table
+        data-grid={count === 8 ? "scolarizare" : "cerere"}
+        className="examhead"
+      >
         <tbody>
           <tr>
             <th rowSpan={3} style={{ width: "5%" }}>
@@ -813,7 +817,7 @@ function GroupPage({
       </center>
       {n === 2 || n === 3 ? <Schedule g={g} /> : null}
       {n !== 2 && (
-        <table className="classlist">
+        <table data-grid={"grupa" + n} className="classlist">
           <tbody>
             <tr>
               {head.map((h, i) => (
@@ -1034,6 +1038,13 @@ export function Folio({
             ? "Scrie direct pe pagină. Corecturile se pierd la schimbarea modelului."
             : "Verifică rubricile libere înainte de tipărire. Modele de verificat cu autoritățile."}
         </small>
+        {type !== 0 && !editable && (
+          <Dimensions
+            pages={pages}
+            school={d.schools[0]?.school_id || "demo"}
+            version={[type, mode, blank, revision].join("-")}
+          />
+        )}
         {error && <p role="alert">{error}</p>}
       </div>
       <div

@@ -62,6 +62,7 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
           }}
         >
           {form.toolbar}
+          {form.afterSave && form.extra}
           <div className="fields">
             {Object.entries(form.fields).map(
               ([k, [label, type = "text", optional]]) => (
@@ -106,7 +107,7 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
               ),
             )}
           </div>
-          {form.extra}
+          {!form.afterSave && form.extra}
           {error && <p role="alert">{error}</p>}
           <div className="saveOps">
             <button disabled={busy} className="primary">

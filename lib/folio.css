@@ -293,3 +293,50 @@
     break-before: page;
   }
 }
+.idscan {
+  padding: 10px 0;
+}
+.idscan video,
+.idscan canvas {
+  margin: 8px auto;
+  width: 100%;
+  height: auto;
+  max-height: 42vh;
+  object-fit: contain;
+  background: #151c2d;
+  border-radius: 10px;
+}
+.idscan [hidden] {
+  display: none !important;
+}
+.idscan .ops {
+  margin: 6px 0;
+}
+.idscan .ops label {
+  max-width: 180px;
+}
+.idscan .ops input[type="range"] {
+  width: 100%;
+}
+.idscan p:empty {
+  display: none;
+}
+@media screen {
+  .folio:has(.adjustments button[aria-pressed="true"]) table :is(td, th) {
+    cursor: pointer;
+  }
+  .folio:has(.adjustments button[aria-pressed="true"]) table :is(td, th):hover,
+  .folio table .chosenCell {
+    background: #e8e4ff;
+    outline: 2px solid #5744e4;
+    outline-offset: -2px;
+    color: #1b1650;
+  }
+  .adjustments {
+    margin-top: 5px;
+  }
+  .adjustments button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--paper);
+  }
+}
