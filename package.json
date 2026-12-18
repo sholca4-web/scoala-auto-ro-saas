@@ -2,7 +2,7 @@
   "name": "scoala-auto-ro-saas",
   "private": true,
   "scripts": {
-    "test": "node tests/run.mjs db/001.sql db/002.sql db/003.sql tests/security.sql",
+    "test": "node tests/run.mjs db/001.sql db/002.sql db/003.sql db/004.sql tests/security.sql",
     "dev": "next dev",
     "build": "next build --webpack && node tests/cache.mjs",
     "start": "serve out -l 3000",
@@ -26,6 +26,7 @@
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "serve": "^14.2.8",

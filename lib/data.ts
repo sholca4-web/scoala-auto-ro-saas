@@ -2,7 +2,7 @@ import { get, set, update } from "idb-keyval";
 export type Row = Record<string, any>;
 export type Data = Record<string, Row[]>;
 export const tables =
-  "schools members licenses instructors students identities documents exams vehicles assignments lessons trips fuel packages charges payments audit series printed templates".split(
+  "schools members licenses instructors students identities documents exams vehicles assignments lessons trips fuel packages charges payments audit series printed templates drafts".split(
     " ",
   );
 export const empty = (): Data => Object.fromEntries(tables.map((t) => [t, []]));
@@ -150,7 +150,7 @@ export function apply(data: Data, ops: Op[]) {
             ? { ...r, ...row, revision: (r.revision || 1) + 1 }
             : r,
         )
-      : [...next[table], { revision: 1, ...row }];
+      : [...(next[table] || []), { revision: 1, ...row }];
   }
   return next;
 }

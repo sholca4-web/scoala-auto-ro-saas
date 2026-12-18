@@ -45,19 +45,72 @@ try {
     ctx.fillText("CNP 1999999999999", 30, 100);
     return c.toDataURL().split(",")[1];
   });
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "test.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(sample, "base64"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "test.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(sample, "base64"),
+  });
   await page.getByText(/câmpuri preluate/).waitFor({ timeout: 20000 });
   assert.equal(await page.inputValue("[name=cnp]"), "1999999999999");
   await page.fill("[name=given_name]", "Ana");
   await page.fill("[name=surname]", "Test");
   await click("Salvează");
   await page.getByText("Ana Test").first().waitFor();
+  await click("Documente");
+  const studio = page.locator(".studio");
+  const choose = async (n) =>
+    studio.locator("select[aria-label=Document]").selectOption(String(n));
+  await choose(7);
+  assert((await studio.locator(".entry").count()) > 0);
+  await studio.getByLabel("Text document").fill("Repetăm parcarea cu spatele");
+  await studio.getByText("Semnează", { exact: true }).first().click();
+  const canvas = studio.locator("canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box.x + 10, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 80, box.y + 40, { steps: 10 });
+  await page.mouse.up();
+  await studio.getByText("Salvează", { exact: true }).click();
+  await studio.getByText("Document salvat").waitFor();
+  await page.reload();
+  await page.locator(".mobile").click();
+  await page.locator("aside").getByText("Elevi", { exact: true }).click();
+  await click("Documente");
+  await choose(7);
+  assert.equal(
+    await studio.getByLabel("Text document").inputValue(),
+    "Repetăm parcarea cu spatele",
+  );
+  assert.equal(await studio.locator(".sig img").count(), 1);
+  await studio.getByText("Previzualizare").click();
+  assert(await studio.evaluate((e) => e.scrollWidth <= e.clientWidth));
+  await page.evaluate(() => (window.print = () => {}));
+  await studio.getByText("Tipărește / PDF").click();
+  await page.locator(".print article").waitFor({ state: "attached" });
+  assert(
+    (await page.locator(".print article").textContent()).includes(
+      "Repetăm parcarea",
+    ),
+  );
+  await studio.getByText("Editează").click();
+  await choose(13);
+  const blank = await browser.newPage();
+  await blank.setContent("<h1>Fișa test</h1>");
+  const pdf = await blank.pdf();
+  await blank.close();
+  await studio
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "model.pdf",
+      mimeType: "application/pdf",
+      buffer: pdf,
+    });
+  await studio.getByText("Adaugă rubrică").click({ timeout: 15000 });
+  assert.equal(await studio.locator(".scan span").innerText(), "Elena Ionescu");
+  await studio.getByText("Salvează", { exact: true }).click();
+  await studio.getByText("Document salvat").waitFor();
+  await studio.getByText("Închide").click();
   await page.locator("tbody input[type=checkbox]").first().check();
   await page.locator("tbody input[type=checkbox]").nth(1).check();
   await click("Tipărește (2)");
@@ -71,6 +124,7 @@ try {
   await page.locator('input[name="Copertă dosar"]').check();
   await page.evaluate(() => (window.print = () => {}));
   await click("Tipărește / Salvează PDF");
+  await page.locator(".print article").nth(1).waitFor({ state: "attached" });
   await page.emulateMedia({ media: "print" });
   await page.locator("article").first().waitFor();
   assert.equal(await page.locator("article").count(), 2);

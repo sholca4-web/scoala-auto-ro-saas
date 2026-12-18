@@ -1,3 +1,4 @@
+import { Print, Editor } from "../lib/documents";
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
@@ -40,7 +41,6 @@ import {
   studentForm,
   options,
   categories,
-  Print,
   papers,
   missing,
   complete,
@@ -110,6 +110,7 @@ export default function Home() {
     [offset, move] = useState(0),
     [q, search] = useState(""),
     [selected, select] = useState<string[]>([]),
+    [editing, editDoc] = useState<string>(),
     [print, setPrint] = useState<any>(),
     [filter, stage] = useState("");
   useEffect(() => {
@@ -225,17 +226,36 @@ export default function Home() {
         );
       },
     });
-  function issue(ids: string[]) {
-    open({
+  function issue(ids: string[], direct?: number, payment?: Row) {
+    const request: Form = {
       title: "Tipărire A4",
       button: "Tipărește / Salvează PDF",
       fields: Object.fromEntries(papers.map((k) => [k, [k, "checkbox", true]])),
       initial: { [papers[1]]: true },
+      extra: (
+        <button
+          type="button"
+          onClick={(e) => {
+            for (const x of Array.from(
+              e.currentTarget.form!.querySelectorAll<HTMLInputElement>(
+                "input[type=checkbox]",
+              ),
+            ))
+              x.checked = ![papers[5], papers[13]].includes(x.name);
+          }}
+        >
+          Selectează dosarul complet (fără chitanțe)
+        </button>
+      ),
       submit: async (v) => {
         if (!ids.length) throw Error("Selectează elevi");
         const types = papers.filter((t) => v[t]);
         if (!types.length) throw Error("Alege un document");
-        if (types.some((t) => t !== papers[5] && t !== papers[6])) {
+        if (
+          types.some(
+            (t) => ![papers[5], papers[6], papers[7], papers[13]].includes(t),
+          )
+        ) {
           const errors = d.students
             .filter((s) => ids.includes(s.id) && missing(d, s))
             .map((s) => full(s) + " — " + missing(d, s));
@@ -294,10 +314,12 @@ export default function Home() {
             await save(...ops);
           }
         }
-        setPrint({ ids, types });
+        setPrint({ ids, types, payment: payment?.id });
         setTimeout(() => window.print(), 150);
       },
-    });
+    };
+    if (direct !== undefined) return request.submit({ [papers[direct]]: true });
+    open(request);
   }
   function action(label: string, fn: () => void, Icon = Plus) {
     return (
@@ -684,34 +706,42 @@ export default function Home() {
                 {table(
                   ["Elev", "Categorie", "Etapă", "Ore", "Dosar", "Acțiuni"],
                   visible.map((s) => [
-                    <label>
-                      {staff && (
-                        <input
-                          data-arr={
-                            selected.length === 1 && selected.includes(s.id)
-                              ? JSON.stringify({
-                                  surname: s.surname,
-                                  given_name: s.given_name,
-                                  category: s.category,
-                                  cnp: d.identities.find(
-                                    (x) => x.student_id === s.id,
-                                  )?.cnp,
-                                })
-                              : undefined
-                          }
-                          type="checkbox"
-                          checked={selected.includes(s.id)}
-                          onChange={(e) =>
-                            select(
-                              e.target.checked
-                                ? [...selected, s.id]
-                                : selected.filter((x) => x !== s.id),
-                            )
-                          }
-                        />
+                    <div>
+                      <label>
+                        {staff && (
+                          <input
+                            data-arr={
+                              selected.length === 1 && selected.includes(s.id)
+                                ? JSON.stringify({
+                                    surname: s.surname,
+                                    given_name: s.given_name,
+                                    category: s.category,
+                                    cnp: d.identities.find(
+                                      (x) => x.student_id === s.id,
+                                    )?.cnp,
+                                  })
+                                : undefined
+                            }
+                            type="checkbox"
+                            checked={selected.includes(s.id)}
+                            onChange={(e) =>
+                              select(
+                                e.target.checked
+                                  ? [...selected, s.id]
+                                  : selected.filter((x) => x !== s.id),
+                              )
+                            }
+                          />
+                        )}
+                        {full(s)}
+                      </label>{" "}
+                      {(staff || role === "instructor") && (
+                        <button className="link" onClick={() => editDoc(s.id)}>
+                          <FileText />
+                          {staff ? "Documente" : "Caiet"}
+                        </button>
                       )}
-                      {full(s)}
-                    </label>,
+                    </div>,
                     s.category,
                     names[stages.indexOf(s.status)],
                     d.lessons
@@ -1230,6 +1260,20 @@ export default function Home() {
             )}
           </div>
         </main>
+        {editing && (
+          <Editor
+            d={d}
+            id={editing}
+            save={save}
+            staff={staff}
+            admin={admin}
+            write={write}
+            close={() => editDoc(undefined)}
+            issue={async (n, p) => {
+              await issue([editing], n, p);
+            }}
+          />
+        )}
         {form && <Dialog form={form} close={() => open(undefined)} />}
       </div>
       {print && (

@@ -1,6 +1,7 @@
 import { mkdirSync, copyFileSync } from "node:fs";
 mkdirSync("public/ocr", { recursive: true });
 for (const path of [
+  "pdfjs-dist/build/pdf.worker.min.mjs",
   "tesseract.js/dist/worker.min.js",
   "tesseract.js-core/tesseract-core-lstm.wasm.js",
   "@tesseract.js-data/ron/4.0.0_best_int/ron.traineddata.gz",

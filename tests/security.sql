@@ -61,12 +61,20 @@ begin
  insert into series(school_id,id,kind,prefix) values(s,s,'contract','C');
  insert into templates(school_id,id,kind,version,html) values(s,s,'contract',1,'test');
  insert into printed(school_id,student_id,template_id,series_id) values(s,s,s,s),(s,s,s,s);
+ perform sync_batch(s,gen_random_uuid(),jsonb_build_array(jsonb_build_object('table','drafts','row',jsonb_build_object('id',s,'student_id',s,'kind','form-1','payload','{}'::jsonb))));
  if (select sum(number) from printed)<>3 then raise exception 'Serie'; end if;
 end $$;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
 do $$ begin
  if (select count(*) from students where school_id<>auth.uid())<>1 or exists(select from identities)
  then raise exception 'Instructor'; end if;
+ if exists(select from drafts) then raise exception 'Instructor vede acte private'; end if;
+ insert into drafts(school_id,student_id,kind,payload) select school_id,id,'book','{}' from students where school_id<>auth.uid();
+ if (select count(*) from drafts)<>1 then raise exception 'Caiet inaccesibil'; end if;
+ begin
+  update drafts set kind='form-2';
+  raise exception 'Instructor schimbă tipul';
+ exception when insufficient_privilege then null; end;
 end $$;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 reset role;

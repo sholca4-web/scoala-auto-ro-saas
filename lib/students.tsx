@@ -130,6 +130,13 @@ export const papers = [
   "Acord GDPR",
   "Chitanță",
   "Copertă dosar",
+  "Caietul cursantului",
+  "Fișa de pregătire teoretică",
+  "Cerere de înscriere la curs",
+  "Declarație pe propria răspundere",
+  "Adeverință",
+  "Fișa de școlarizare",
+  "Formular personalizat",
 ];
 export function missing(d: Data, s: Row) {
   const x = d.identities.find((r) => r.student_id === s.id) || {};
@@ -147,171 +154,4 @@ export function missing(d: Data, s: Row) {
   ]
     .filter(Boolean)
     .join(", ");
-}
-export function Print({
-  d,
-  ids,
-  types,
-}: {
-  d: Data;
-  ids: string[];
-  types: string[];
-}) {
-  const school = d.schools[0];
-  return (
-    <div className="print">
-      {ids.flatMap((id) =>
-        types.flatMap((t) => {
-          const s = d.students.find((x) => x.id === id)!,
-            x = d.identities.find((r) => r.student_id === id) || {};
-          const numbered = (kind: string, payment?: Row) => {
-            const entry = d.printed.find(
-              (r) =>
-                r.student_id === id &&
-                (!payment || r.payment_id === payment.id) &&
-                d.series.some((z) => z.id === r.series_id && z.kind === kind),
-            );
-            return entry?.number
-              ? d.series.find((z) => z.id === entry.series_id)?.prefix +
-                  " " +
-                  entry.number
-              : "Ciornă";
-          };
-          return (
-            t === papers[5]
-              ? d.payments.filter((y) => y.student_id === id)
-              : [null]
-          ).map((p) => (
-            <article key={id + t + p?.id}>
-              {school.logo_path && <img height="60" src={school.logo_path} />}
-              <b>
-                {school.name} · CUI {school.cui} · ARR {school.arr_number}
-              </b>
-              <p>{school.address}</p>
-              <h1>
-                {t}{" "}
-                {p
-                  ? numbered("chitanta", p)
-                  : t === papers[0]
-                    ? numbered("contract")
-                    : ""}
-              </h1>
-              <p>
-                Înregistrare {s.registration} • Categoria {s.category} •{" "}
-                {s.course_type}
-              </p>
-              <h2>{full(s)}</h2>
-              {t !== papers[6] && (
-                <>
-                  <p>
-                    CNP {x.cnp} • CI {x.ci_series} {x.ci_number}, emisă de{" "}
-                    {x.issuer} la {x.issued_on}, valabilă până la {x.expires_on}
-                  </p>
-                  <p>
-                    {x.address} • {s.phone} • {x.email}
-                  </p>
-                </>
-              )}
-              {t === papers[0] && (
-                <p>
-                  {school.contract_text ||
-                    "Model de lucru. Școala asigură pregătirea teoretică și practică pentru categoria indicată. Elevul se obligă să respecte programul convenit și să achite tarifele înscrise în anexă."}{" "}
-                  Total contractat{" "}
-                  {d.charges
-                    .filter((y) => y.student_id === id)
-                    .reduce((a, b) => a + Number(b.amount), 0)}{" "}
-                  lei.
-                </p>
-              )}
-              {t === papers[1] &&
-                Object.entries(docs).map(([k, label]) => {
-                  const doc = d.documents.find(
-                    (y) => y.student_id === id && y.kind === k,
-                  );
-                  return (
-                    <p key={k}>
-                      {label} — {doc?.verified ? "verificat" : "lipsă"}{" "}
-                      {doc?.expires_on}
-                    </p>
-                  );
-                })}
-              {t === papers[2] && (
-                <table>
-                  <thead>
-                    <tr>
-                      {[
-                        "Data și ora",
-                        "Minute",
-                        "Km",
-                        "Manevre",
-                        "Elev",
-                        "Instructor",
-                      ].map((a) => (
-                        <th key={a}>{a}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.lessons
-                      .filter((y) => y.student_id === id)
-                      .map((l) => (
-                        <tr key={l.id}>
-                          <td>{new Date(l.starts_at).toLocaleString("ro")}</td>
-                          <td>
-                            {Math.round(
-                              (Date.parse(l.actual_end || l.ends_at) -
-                                Date.parse(l.actual_start || l.starts_at)) /
-                                60000,
-                            )}
-                          </td>
-                          <td>
-                            {l.km_start}–{l.km_end}
-                          </td>
-                          <td>
-                            {l.maneuvers?.join(", ")} {l.status}
-                          </td>
-                          {[
-                            l.student_signature_path,
-                            l.instructor_signature_path,
-                          ].map((src, i) => (
-                            <td key={i}>
-                              {src && <img width="80" src={src} />}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              )}
-              {t === papers[3] && (
-                <p>
-                  Solicit înscrierea la examenul pentru obținerea permisului de
-                  conducere, categoria {s.category}. Model orientativ pentru
-                  DRPCIV.
-                </p>
-              )}
-              {t === papers[4] && (
-                <p>
-                  Confirm că am primit informarea privind prelucrarea datelor
-                  pentru școlarizare. Model de lucru.
-                </p>
-              )}
-              {p && (
-                <p>
-                  Am primit {p.amount} lei prin {p.method} la{" "}
-                  {new Date(p.paid_at).toLocaleDateString("ro")}.
-                </p>
-              )}
-              <footer>
-                Data {date()}　　　　 Semnătură elev　　　　 Reprezentant școală{" "}
-                {school.stamp_path && (
-                  <img width="90" src={school.stamp_path} />
-                )}
-              </footer>
-            </article>
-          ));
-        }),
-      )}
-    </div>
-  );
 }
