@@ -15,6 +15,8 @@ do $$
 declare s uuid:=auth.uid(); i uuid:='00000000-0000-0000-0000-000000000002';
 begin
  if (select count(*) from students)<>1 or not validate_key(s,s::text) then raise exception 'RLS'; end if;
+ perform sync_batch(s,s,jsonb_build_array(jsonb_build_object('table','packages','row',jsonb_build_object('name','Test','category','B','amount',100))));
+ perform sync_batch(s,s,'[]');
  update students set surname='Z' where school_id=i;
  if found then raise exception 'Cross write'; end if;
  begin
