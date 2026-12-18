@@ -1,3 +1,4 @@
+import { Finder, clean } from "../lib/finder";
 import { Print, Editor } from "../lib/documents";
 import { useState, useEffect } from "react";
 import {
@@ -115,7 +116,31 @@ export default function Home() {
     [selected, select] = useState<string[]>([]),
     [editing, editDoc] = useState<string>(),
     [print, setPrint] = useState<any>(),
-    [filter, stage] = useState("");
+    [filter, stage] = useState(""),
+    [finder, find] = useState(false),
+    [instructor, filterTeacher] = useState(""),
+    [folder, filterFolder] = useState(""),
+    [state, filterState] = useState("");
+  useEffect(() => {
+    theme(localStorage.getItem("auto-theme") || "auto");
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") toggle(false);
+      if (
+        user &&
+        !editing &&
+        !form &&
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k"
+      ) {
+        e.preventDefault();
+        find((f) => !f);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [user, editing, form]);
   useEffect(() => {
     document.documentElement.dataset.mode = mode;
   }, [mode]);
@@ -129,6 +154,8 @@ export default function Home() {
     return (
       <div className="login">
         {logo}
+        {db && <div className="login-scene" />}
+        {db && !choices.length && <h2>Intră în cont</h2>}
         {db && choices.length > 0 ? (
           <>
             <h2>Alege școala</h2>
@@ -185,6 +212,12 @@ export default function Home() {
     p = role === "owner" ? 9 : page;
   const go = (n: number) => {
     setPage(n);
+    filterTeacher("");
+    filterState("");
+    filterFolder("");
+    find(false);
+    select([]);
+    window.scrollTo(0, 0);
     search("");
     stage("");
     toggle(false);
@@ -203,7 +236,13 @@ export default function Home() {
         ]),
     );
   const agenda = d.lessons
-    .filter((l) => dayOf(l.starts_at) === day)
+    .filter(
+      (l) =>
+        dayOf(l.starts_at) === day &&
+        (p === 0 ||
+          ((!instructor || l.instructor_id === instructor) &&
+            (!state || l.status === state))),
+    )
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const ready = d.students.filter((s) => complete(d, s.id)).length,
     total = d.students.length;
@@ -366,10 +405,31 @@ export default function Home() {
       </button>
     );
   };
+  const weekdays = Array.from(
+    { length: 7 },
+    (_, i) => offset - ((new Date(day + "T12:00").getDay() + 6) % 7) + i,
+  );
+  const loads = weekdays.map(
+    (n) =>
+      d.lessons.filter(
+        (l) =>
+          dayOf(l.starts_at) === date(n) &&
+          !cancelled(l) &&
+          (!instructor || l.instructor_id === instructor),
+      ).length,
+  );
   const agendaBox = (
     <section className="agenda">
       <header>
-        <h2>{p === 0 ? "Programul zilei" : "Ședințe practice"}</h2>
+        <div>
+          <h2>
+            {p === 0 ? "Programul zilei" : "Ședințe practice"}{" "}
+            <span className="quantity">{agenda.length}</span>
+          </h2>
+          <small>
+            {roman(day, { day: "numeric", month: "long", year: "numeric" })}
+          </small>
+        </div>
         {p === 0 ? (
           <button className="link" onClick={() => go(2)}>
             Vezi calendarul <ArrowUpRight />
@@ -378,6 +438,50 @@ export default function Home() {
           <button onClick={() => move(0)}>Astăzi</button>
         )}
       </header>
+      {p === 2 && (
+        <div className="filters">
+          <input
+            aria-label="Data ședințelor"
+            type="date"
+            value={day}
+            onChange={(e) => {
+              if (e.target.value)
+                move(
+                  Math.round(
+                    (Date.parse(e.target.value) - Date.parse(date())) /
+                      86400000,
+                  ),
+                );
+            }}
+          />
+          {staff && (
+            <select
+              aria-label="Filtrează instructor"
+              value={instructor}
+              onChange={(e) => filterTeacher(e.target.value)}
+            >
+              <option value="">Toți instructorii</option>
+              {Object.entries(teachers).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {String(name)}
+                </option>
+              ))}
+            </select>
+          )}
+          <select
+            aria-label="Stare ședință"
+            value={state}
+            onChange={(e) => filterState(e.target.value)}
+          >
+            <option value="">Toate stările</option>
+            {Object.entries(labels).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="week">
         <button aria-label="Înapoi" onClick={() => move(offset - 7)}>
           <ChevronLeft />
@@ -388,18 +492,48 @@ export default function Home() {
         ).map((n) => (
           <button
             key={n}
+            title={date(n) + " · " + loads[weekdays.indexOf(n)] + " ședințe"}
+            aria-pressed={n === offset}
             className={n === offset ? "today" : ""}
             onClick={() => move(n)}
           >
             <small>{roman(date(n), { weekday: "short" }).slice(0, 3)}</small>
             <b>{date(n).slice(-2)}</b>
+            <i
+              className="load"
+              style={{
+                width:
+                  (loads[weekdays.indexOf(n)] * 62) / Math.max(1, ...loads) +
+                  "%",
+              }}
+            />
           </button>
         ))}
         <button aria-label="Înainte" onClick={() => move(offset + 7)}>
           <ChevronRight />
         </button>
       </div>
-      {!agenda.length && <p>Nu sunt ședințe în această zi.</p>}
+      {!agenda.length && (
+        <div className="calm">
+          <CalendarDays />
+          <p>
+            {state || instructor
+              ? "Nicio ședință pentru filtrele selectate."
+              : "Nu sunt ședințe în această zi."}
+          </p>
+          {(state || instructor) && (
+            <button
+              className="link"
+              onClick={() => {
+                filterTeacher("");
+                filterState("");
+              }}
+            >
+              Resetează filtrele
+            </button>
+          )}
+        </div>
+      )}
       {agenda.map((l, i) => (
         <button
           className="lesson"
@@ -407,7 +541,25 @@ export default function Home() {
           onClick={() =>
             write && ["planned", "active"].includes(l.status)
               ? open(drive(d, l, save))
-              : alert(l.notes || labels[l.status])
+              : open({
+                  title: students[l.student_id] || "Detalii ședință",
+                  fields: {},
+                  button: "Închide",
+                  submit: () => {},
+                  extra: (
+                    <>
+                      <b>
+                        {labels[l.status]} · {clock(l.starts_at)} –{" "}
+                        {clock(l.ends_at)}
+                      </b>
+                      <p>
+                        {teachers[l.instructor_id]} · {cars[l.vehicle_id]}
+                      </p>
+                      <p>{l.maneuvers?.join(" · ")}</p>
+                      <p>{l.notes || l.reason || "Fără observații"}</p>
+                    </>
+                  ),
+                })
           }
         >
           <div>
@@ -485,7 +637,9 @@ export default function Home() {
             {rows.map((r, i) => (
               <tr key={i}>
                 {r.map((v, j) => (
-                  <td key={j}>{v}</td>
+                  <td data-label={head[j]} key={j}>
+                    {v}
+                  </td>
                 ))}
               </tr>
             ))}
@@ -495,11 +649,40 @@ export default function Home() {
       </div>
     );
   }
+  const minutes = new Map<string, number>();
+  for (const l of d.lessons)
+    if (l.status === "done") {
+      const elapsed =
+        Date.parse(l.actual_end || l.ends_at) -
+        Date.parse(l.actual_start || l.starts_at);
+      if (elapsed > 0)
+        minutes.set(
+          l.student_id,
+          (minutes.get(l.student_id) || 0) + Math.round(elapsed / 60000),
+        );
+    }
+  function progress(s: Row) {
+    const value = minutes.get(s.id) || 0;
+    return (
+      <div className="progress">
+        <b>{(value / 60).toLocaleString("ro", { maximumFractionDigits: 1 })}</b>{" "}
+        / {s.target_minutes ? s.target_minutes / 60 : "—"} h
+        {s.target_minutes > 0 && (
+          <progress
+            value={value}
+            max={s.target_minutes}
+            aria-label={"Ore efectuate de " + full(s)}
+          />
+        )}
+      </div>
+    );
+  }
   const visible = d.students.filter(
     (s) =>
-      (full(s) + " " + s.registration)
-        .toLowerCase()
-        .includes(q.toLowerCase()) &&
+      clean(full(s) + " " + s.registration + " " + (s.phone || "")).includes(
+        clean(q),
+      ) &&
+      (!folder || complete(d, s.id) === (folder === "ready")) &&
       (!filter || s.status === filter),
   );
   const alertsPage = () =>
@@ -517,7 +700,11 @@ export default function Home() {
         <aside className={drawer ? "show" : ""}>
           {logo}
           <div className="school">
-            <Building2 />
+            {role !== "owner" && school.logo_path ? (
+              <img src={school.logo_path} alt="" width="34" height="34" />
+            ) : (
+              <Building2 />
+            )}
             <div>
               <strong>
                 {role === "owner" ? "Platformă SaaS" : school.name}
@@ -575,22 +762,48 @@ export default function Home() {
         </aside>
         <main>
           <div className="top">
-            <button className="mobile" onClick={() => toggle(true)}>
+            <button
+              aria-label="Deschide meniul"
+              className="mobile"
+              onClick={() => toggle(true)}
+            >
               <Menu />
             </button>
-            <strong>{sections[p]}</strong>
+            <strong className="breadcrumb">{sections[p]}</strong>
+            <button
+              className="quick"
+              onClick={() => find(true)}
+              aria-label="Căutare rapidă"
+            >
+              <Search />
+              <span>Caută în aplicație</span>
+              <kbd>Ctrl K</kbd>
+            </button>
             <div className="fill" />
+            {(!online || pending > 0) && (
+              <span className="badge warn">
+                {online ? pending + " în așteptare" : "Offline"}
+              </span>
+            )}
             <button
               title="Temă"
-              onClick={() =>
-                theme(
-                  mode === "auto" ? "dark" : mode === "dark" ? "light" : "auto",
-                )
-              }
+              onClick={() => {
+                const next =
+                  getComputedStyle(document.documentElement).colorScheme ===
+                  "dark"
+                    ? "light"
+                    : "dark";
+                theme(next);
+                localStorage.setItem("auto-theme", next);
+              }}
             >
               {mode === "dark" ? <Sun /> : <Moon />}
             </button>
-            <button className="bell" onClick={alertsPage}>
+            <button
+              aria-label="Notificări"
+              className="bell"
+              onClick={alertsPage}
+            >
               <Bell />
               {!!alerts.length && <i />}
             </button>
@@ -614,7 +827,7 @@ export default function Home() {
                 )}
               </p>
             )}
-            <header className="heading">
+            <header className={p === 0 ? "heading scenic" : "heading"}>
               <div>
                 <h1>
                   {p === 0
@@ -653,7 +866,13 @@ export default function Home() {
                   {cards
                     .filter((c) => access[role].includes(c[3]))
                     .map(([Icon, label, value, n], i) => (
-                      <button key={n} onClick={() => go(n)}>
+                      <button
+                        key={n}
+                        onClick={() => {
+                          if (n === 2) move(0);
+                          go(n);
+                        }}
+                      >
                         <i className={"avatar a" + i}>
                           <Icon />
                         </i>
@@ -672,7 +891,11 @@ export default function Home() {
                       <section>
                         <header>
                           <h2>Starea dosarelor</h2>
-                          <button className="link" onClick={() => go(3)}>
+                          <button
+                            className="link"
+                            aria-label="Deschide dosarele"
+                            onClick={() => go(3)}
+                          >
                             <ArrowUpRight />
                           </button>
                         </header>
@@ -693,11 +916,18 @@ export default function Home() {
                           </div>
                           <div className="grow">
                             {["Complete", "Incomplete"].map((k, i) => (
-                              <div className="legend" key={k}>
+                              <button
+                                className="legend"
+                                key={k}
+                                onClick={() => {
+                                  go(3);
+                                  filterFolder(i ? "missing" : "ready");
+                                }}
+                              >
                                 <i />
                                 {k}
                                 <b>{i ? total - ready : ready}</b>
-                              </div>
+                              </button>
                             ))}
                           </div>
                         </div>
@@ -710,13 +940,24 @@ export default function Home() {
             )}
             {p === 2 && agendaBox}
             {[1, 3].includes(p) && (
-              <section>
+              <section className="roster">
                 <header>
                   <input
-                    placeholder="Caută elev…"
+                    placeholder="Nume, telefon sau număr…"
                     value={q}
                     onChange={(e) => search(e.target.value)}
                   />
+                  {p === 3 && (
+                    <select
+                      aria-label="Stare dosar"
+                      value={folder}
+                      onChange={(e) => filterFolder(e.target.value)}
+                    >
+                      <option value="">Toate dosarele</option>
+                      <option value="ready">Complete</option>
+                      <option value="missing">Incomplete</option>
+                    </select>
+                  )}
                   <select
                     value={filter}
                     onChange={(e) => stage(e.target.value)}
@@ -735,6 +976,25 @@ export default function Home() {
                       Printer,
                     )}
                 </header>
+                <div className="resultcount">
+                  {visible.length === 1 ? "1 elev" : visible.length + " elevi"}
+                  {staff && visible.length > 0 && (
+                    <button
+                      className="link"
+                      onClick={() =>
+                        select(
+                          visible.every((s) => selected.includes(s.id))
+                            ? []
+                            : visible.map((s) => s.id),
+                        )
+                      }
+                    >
+                      {visible.every((s) => selected.includes(s.id))
+                        ? "Deselectează"
+                        : "Selectează lista"}
+                    </button>
+                  )}
+                </div>
                 {table(
                   ["Elev", "Categorie", "Etapă", "Ore", "Dosar", "Acțiuni"],
                   visible.map((s) => [
@@ -774,28 +1034,16 @@ export default function Home() {
                         </button>
                       )}
                     </div>,
-                    s.category,
+                    <b className="class-tag">{s.category}</b>,
                     names[stages.indexOf(s.status)],
-                    d.lessons
-                      .filter(
-                        (l) => l.student_id === s.id && l.status === "done",
-                      )
-                      .reduce(
-                        (n, l) =>
-                          n +
-                          (Date.parse(l.actual_end || l.ends_at) -
-                            Date.parse(l.actual_start || l.starts_at)) /
-                            3600000,
-                        0,
-                      )
-                      .toFixed(1) +
-                      " / " +
-                      s.target_minutes / 60,
-                    role === "instructor"
-                      ? "—"
-                      : complete(d, s.id)
-                        ? "Complet"
-                        : "Incomplet",
+                    progress(s),
+                    role === "instructor" ? (
+                      "—"
+                    ) : complete(d, s.id) ? (
+                      <span className="badge done">Complet</span>
+                    ) : (
+                      <span className="badge warn">Incomplet</span>
+                    ),
                     <div className="actions">
                       {staff && write && (
                         <button
@@ -807,7 +1055,10 @@ export default function Home() {
                         </button>
                       )}
                       {staff && (
-                        <button onClick={() => issue([s.id])}>
+                        <button
+                          aria-label={"Tipărește pentru " + full(s)}
+                          onClick={() => issue([s.id])}
+                        >
                           <Printer />
                         </button>
                       )}
@@ -849,11 +1100,13 @@ export default function Home() {
                 <h3>Examene</h3>
                 {table(
                   ["Elev", "Data", "Probă"],
-                  d.exams.map((x) => [
-                    students[x.student_id],
-                    new Date(x.starts_at).toLocaleString("ro"),
-                    x.kind,
-                  ]),
+                  d.exams
+                    .filter((x) => visible.some((s) => s.id === x.student_id))
+                    .map((x) => [
+                      students[x.student_id],
+                      new Date(x.starts_at).toLocaleString("ro"),
+                      x.kind,
+                    ]),
                 )}
               </section>
             )}
@@ -862,6 +1115,11 @@ export default function Home() {
                 <section>
                   <header>
                     <h2>Vehicule</h2>
+                    <input
+                      placeholder="Număr sau serie șasiu"
+                      value={q}
+                      onChange={(e) => search(e.target.value)}
+                    />
                     {admin && write && action("Vehicul", () => vehicle())}
                   </header>
                   {table(
@@ -874,33 +1132,40 @@ export default function Home() {
                       "Consum l/100 km",
                       "",
                     ],
-                    d.vehicles.map((v) => {
-                      const fills = d.fuel
-                        .filter((x) => x.vehicle_id === v.id)
-                        .sort((a, b) => a.km - b.km);
-                      const km = fills.length
-                        ? fills[fills.length - 1].km - fills[0].km
-                        : 0;
-                      return [
-                        v.plate,
-                        v.category,
-                        v.km,
-                        v.itp,
-                        v.rca,
-                        km
-                          ? (
-                              (100 *
-                                fills
-                                  .slice(1)
-                                  .reduce((a, b) => a + Number(b.liters), 0)) /
-                              km
-                            ).toFixed(2)
-                          : "—",
-                        admin && write && (
-                          <button onClick={() => vehicle(v)}>Editează</button>
-                        ),
-                      ];
-                    }),
+                    d.vehicles
+                      .filter((v) =>
+                        clean(v.plate + " " + (v.vin || "")).includes(clean(q)),
+                      )
+                      .map((v) => {
+                        const fills = d.fuel
+                          .filter((x) => x.vehicle_id === v.id)
+                          .sort((a, b) => a.km - b.km);
+                        const km = fills.length
+                          ? fills[fills.length - 1].km - fills[0].km
+                          : 0;
+                        return [
+                          v.plate,
+                          v.category,
+                          v.km,
+                          v.itp,
+                          v.rca,
+                          km
+                            ? (
+                                (100 *
+                                  fills
+                                    .slice(1)
+                                    .reduce(
+                                      (a, b) => a + Number(b.liters),
+                                      0,
+                                    )) /
+                                km
+                              ).toFixed(2)
+                            : "—",
+                          admin && write && (
+                            <button onClick={() => vehicle(v)}>Editează</button>
+                          ),
+                        ];
+                      }),
                   )}
                 </section>
                 <section>
@@ -1292,6 +1557,27 @@ export default function Home() {
             )}
           </div>
         </main>
+        {finder && (
+          <Finder
+            d={d}
+            pages={access[role]}
+            sections={sections}
+            close={() => find(false)}
+            choose={(n, query) => {
+              go(n);
+              search(query);
+            }}
+          />
+        )}
+        {!drawer && !finder && !form && !editing && role !== "owner" && (
+          <nav className="dock">
+            {[0, 1, 2, staff ? 3 : role === "student" ? 5 : 4].map(nav)}
+            <button onClick={() => toggle(true)}>
+              <Menu />
+              Meniu
+            </button>
+          </nav>
+        )}
         {editing && (
           <Editor
             d={d}

@@ -1,5 +1,11 @@
 # AutoPilot Pro · Școala Auto RO
 
+![Panou principal cu date fictive](docs/desktop.png)
+
+[Versiunea mobilă](docs/mobil.png) · [Tema întunecată](docs/noapte.png)
+
+Caută în școala activă cu Ctrl K sau ⌘ K. Folosește săgețile și Enter pentru navigare. În calendar, barele de sub zile compară numărul de programări neanulate din săptămână. Alege un instructor, o dată sau o stare pentru filtrare. Din panoul principal apasă „Incomplete” pentru a verifica dosarele restante. Pe telefon, meniul de jos se adaptează rolului conectat.
+
 ## Pilot web și mobil
 
 ```sh
@@ -9,7 +15,7 @@ npm run build
 npm start
 ```
 
-Deschide http://localhost:3000 pe același calculator. Pentru test automat, rulează în alt terminal `npx playwright install chromium` și `npm run test:ui`. Acest test necesită modul demonstrativ. Pentru dezvoltare folosește `npm run dev`. Instalarea PWA și accesul offline necesită build de producție, HTTPS sau localhost și o primă încărcare online. Folosește o origine dedicată aplicației.
+Deschide http://localhost:3000 pe același calculator. Pentru test automat, rulează în alt terminal `npx playwright install chromium` apoi `npm run test:ui` și `npm run test:design`. Acest test necesită modul demonstrativ. Pentru dezvoltare folosește `npm run dev`. Instalarea PWA și accesul offline necesită build de producție, HTTPS sau localhost și o primă încărcare online. Folosește o origine dedicată aplicației.
 
 **Demo local**. Fără variabile Supabase se creează o școală fictivă în IndexedDB. Nu introduce date personale în acest mod. Demo-ul simulează administratorul, fără controlul serverului. Pentru resetare șterge datele site-ului.
 

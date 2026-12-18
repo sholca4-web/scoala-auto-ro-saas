@@ -8,7 +8,8 @@
     "start": "serve out -l 3000",
     "prebuild": "node tests/ocr.mjs",
     "predev": "node tests/ocr.mjs",
-    "test:ui": "node tests/ui.mjs"
+    "test:ui": "node tests/ui.mjs",
+    "test:design": "node tests/design.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",

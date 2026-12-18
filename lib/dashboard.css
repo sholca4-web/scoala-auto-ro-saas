@@ -1,0 +1,851 @@
+:root {
+  --accent: #5843d8;
+  --bg: #f6f7fc;
+  --hero: #ebe9ff;
+  --veil: transparent;
+}
+:root[data-mode="dark"] {
+  --hero: #292747;
+  --veil: #292747;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    --hero: #292747;
+    --veil: #292747;
+  }
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #9687f8;
+  outline-offset: 2px;
+}
+button {
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+button:active {
+  transform: scale(0.98);
+}
+.top {
+  height: 66px;
+  gap: 8px;
+}
+.quick {
+  margin-left: 3%;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+  padding: 8px 11px;
+  width: clamp(230px, 25vw, 390px);
+  justify-content: flex-start;
+}
+.quick svg {
+  width: 17px;
+}
+kbd {
+  margin-left: auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font: 11px "Inter Variable";
+  padding: 3px 6px;
+  border-radius: 5px;
+}
+.finder {
+  width: min(95vw, 550px);
+  padding: 16px;
+}
+.finder header {
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: nowrap;
+  padding-bottom: 10px;
+}
+.finder input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  font-size: 15px;
+}
+.finder > div {
+  max-height: 55dvh;
+  overflow: auto;
+}
+.finder > div button {
+  width: 100%;
+  text-align: left;
+  padding: 13px;
+  gap: 16px;
+}
+.finder small {
+  margin-top: 3px;
+}
+.content {
+  padding-top: 24px;
+  padding-bottom: 70px;
+}
+.heading.scenic {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 19px;
+  padding: 26px 30px;
+  background: var(--hero);
+  margin-bottom: 20px;
+}
+.scenic:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--veil) 0%, var(--veil) 38%, transparent 73%),
+    url(/drive.svg) no-repeat right center;
+  background-size:
+    cover,
+    auto 100%;
+}
+.scenic p {
+  font-size: 14px;
+  color: var(--ink);
+  opacity: 0.72;
+  margin-top: 5px;
+}
+.scenic h1 {
+  font-size: clamp(26px, 2.4vw, 36px);
+  letter-spacing: -1.3px;
+}
+.primary {
+  background: #5b44dc;
+  box-shadow: 0 4px 10px #4832c425;
+}
+.secondary {
+  border-color: transparent;
+}
+.scenic .actions button {
+  padding: 11px 16px;
+}
+.scenic .secondary {
+  color: var(--accent);
+}
+.cards button {
+  box-shadow: 0 2px 6px #27257103;
+  border-radius: 15px;
+  padding: 19px 16px;
+  gap: 14px;
+}
+.cards button:hover {
+  box-shadow: 0 6px 18px #37358010;
+  transform: translateY(-2px);
+  background: var(--paper);
+  color: var(--ink);
+  border-color: #bdb2fa;
+}
+.cards .avatar.a2 {
+  color: #cb6d13;
+  background: #fff0db;
+}
+.cards .avatar.a3 {
+  background: #dff8ef;
+  color: #088669;
+}
+.cards small {
+  font-weight: 500;
+}
+.cards b {
+  font-size: 25px;
+  line-height: 1.15;
+}
+.columns {
+  grid-template-columns: minmax(0, 1.88fr) minmax(320px, 1fr);
+  gap: 20px;
+}
+.columns section,
+.agenda {
+  padding: 21px 23px;
+}
+.agenda header small {
+  font-size: 12px;
+  margin-top: 5px;
+  text-transform: capitalize;
+}
+.quantity {
+  vertical-align: middle;
+  background: var(--soft);
+  color: var(--accent);
+  font-size: 12px;
+  border-radius: 7px;
+  display: inline-block;
+  padding: 3px 7px;
+  margin-left: 4px;
+}
+.week {
+  margin: 0 0 8px;
+  gap: 5px;
+  background: var(--bg);
+  padding: 6px;
+}
+.week button {
+  gap: 4px;
+}
+.week .today {
+  box-shadow: 0 3px 7px #604be42b;
+}
+.week b {
+  font-size: 16px;
+}
+.load {
+  height: 3px;
+  border-radius: 6px;
+  background: #b8adf7;
+  display: block;
+  margin-top: 2px;
+}
+.today .load {
+  background: #fff;
+}
+.lesson {
+  padding: 16px 3px;
+  gap: 15px;
+}
+.lesson:hover {
+  border-radius: 11px;
+}
+.lesson > div:first-child {
+  border: 0;
+  position: relative;
+  width: 52px;
+}
+.lesson > div:first-child:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 10px;
+  width: 3px;
+  background: #917cff;
+}
+.lesson:nth-child(even) > div:first-child:after {
+  background: #38c49b;
+}
+.lesson:nth-child(3n) > div:first-child:after {
+  background: #ffb456;
+}
+.lesson strong {
+  font-size: 14px;
+}
+.lesson small {
+  font-weight: 450;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.badge:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 100%;
+}
+.badge.planned {
+  background: #eeedff;
+  color: #5943ca;
+}
+.badge.active {
+  background: #dbfaed;
+  color: #05734f;
+}
+.line .a3 {
+  background: #ffeded;
+  color: #d34343;
+}
+.legend {
+  width: 100%;
+  margin: 5px 0;
+  padding: 10px 6px;
+  font-size: 13px;
+}
+.legend b {
+  font-size: 14px;
+}
+.legend i {
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+}
+.ringbox {
+  gap: 8%;
+}
+.ring {
+  width: 116px;
+  height: 116px;
+}
+.ring > div {
+  width: 90px;
+  height: 90px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.filters > * {
+  flex: 1;
+  min-width: 145px;
+}
+.calm {
+  text-align: center;
+  padding: 35px 10px;
+  color: var(--muted);
+}
+.calm svg {
+  width: 35px;
+  height: 35px;
+}
+.calm button {
+  margin: auto;
+}
+.login {
+  padding: 26px;
+  width: min(420px, 95vw);
+  margin: 8vh auto;
+}
+.login-scene {
+  margin: 22px -26px;
+  background: var(--hero) url(/drive.svg) no-repeat right center;
+  background-size: auto 100%;
+  height: 130px;
+}
+.login button {
+  width: 100%;
+}
+.login input {
+  padding: 14px;
+}
+.dock {
+  display: none;
+}
+@media (min-width: 871px) and (max-width: 1280px) {
+  .cards button {
+    padding: 18px 10px;
+    gap: 9px;
+  }
+  .cards .avatar {
+    width: 36px;
+    height: 38px;
+  }
+  .cards b {
+    font-size: 21px;
+  }
+  .columns section {
+    padding: 18px;
+  }
+  .lesson {
+    gap: 9px;
+  }
+  .heading.scenic {
+    padding: 21px 24px;
+  }
+  .scenic:before {
+    background-size:
+      cover,
+      auto 100%;
+  }
+}
+@media (max-width: 870px) {
+  .content {
+    padding: 16px 15px 95px;
+  }
+  .top {
+    height: 58px;
+  }
+  .quick {
+    margin-left: auto;
+    width: auto;
+    background: transparent;
+    padding: 9px;
+  }
+  .quick kbd,
+  .quick span,
+  .top .fill {
+    display: none;
+  }
+  .heading.scenic {
+    padding: 20px;
+    gap: 15px;
+  }
+  .scenic:before {
+    background-size:
+      cover,
+      auto 100%;
+  }
+  .cards button {
+    gap: 10px;
+    padding: 14px;
+  }
+  .cards b {
+    font-size: 21px;
+  }
+  .columns section,
+  .agenda {
+    padding: 16px;
+  }
+  .lesson {
+    gap: 10px;
+  }
+  .lesson > div:first-child {
+    width: 48px;
+  }
+  .lesson strong {
+    font-size: 13px;
+  }
+  .lesson small {
+    font-size: 11px;
+  }
+  .week {
+    gap: 2px;
+  }
+  .week b {
+    font-size: 14px;
+  }
+  .dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    padding: 8px 4px calc(7px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 24px #15124908;
+  }
+  .dock button {
+    flex-direction: column;
+    font-size: 10px;
+    gap: 5px;
+    flex: 1;
+    padding: 6px 1px;
+    color: var(--muted);
+  }
+  .dock .chosen {
+    color: var(--accent);
+    background: none;
+  }
+  .dock svg {
+    width: 21px;
+    height: 21px;
+  }
+  .dock .chosen svg {
+    stroke-width: 2.4;
+  }
+}
+@media (max-width: 670px) {
+  .scenic:before {
+    background-size:
+      cover,
+      auto 95%;
+    background-position:
+      center,
+      right -48px center;
+    mask-image: linear-gradient(to right, transparent 25%, black 78%);
+  }
+  .scenic .actions button {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .scenic .actions {
+    gap: 8px;
+  }
+  .scenic p {
+    font-size: 12px;
+  }
+  .scenic .secondary {
+    color: #4833c7;
+    background: #fff;
+  }
+  .heading.scenic {
+    min-height: 165px;
+    justify-content: space-between;
+    padding: 18px;
+  }
+  .scenic h1 {
+    font-size: 25px;
+  }
+  .cards button {
+    gap: 8px;
+    padding: 13px 10px;
+  }
+  .cards b {
+    font-size: 19px;
+  }
+  .cards small {
+    font-size: 11px;
+  }
+  .cards .avatar {
+    width: 32px;
+    height: 35px;
+  }
+  .ringbox {
+    gap: 10%;
+  }
+  .top {
+    gap: 2px;
+  }
+  .top > strong {
+    font-size: 13px;
+  }
+  .top .avatar {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 510px) {
+  .scenic:before {
+    background-position:
+      center,
+      right -35px top -1px;
+    background-size:
+      cover,
+      auto 73%;
+    mask-image: linear-gradient(to right, transparent 30%, black 66%);
+  }
+  .heading.scenic {
+    background: linear-gradient(to bottom, var(--hero) 71%, var(--paper) 71%);
+    padding: 14px 14px 12px;
+    min-height: 195px;
+    gap: 60px;
+    border: 1px solid var(--line);
+  }
+  .scenic .actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .scenic .actions button {
+    flex: 1;
+    padding: 10px 3px;
+    gap: 6px;
+  }
+  .scenic .secondary {
+    border: 1px solid var(--line);
+  }
+  .scenic h1 {
+    font-size: 22px;
+  }
+  .scenic p {
+    font-size: 11px;
+    max-width: 138px;
+  }
+  .scenic .actions svg {
+    width: 16px;
+  }
+  .heading.scenic:before {
+    background-size:
+      cover,
+      auto 62%;
+    background-position:
+      center,
+      right -37px top 0;
+  }
+  .heading.scenic {
+    background: linear-gradient(to bottom, var(--hero) 62%, var(--paper) 62%);
+  }
+  .lesson .badge {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .lesson .badge:before {
+    display: none;
+  }
+  .lesson {
+    gap: 8px;
+  }
+  .lesson small {
+    font-size: 10px;
+  }
+  .agenda h2 {
+    font-size: 15px;
+  }
+  .agenda .link {
+    font-size: 11px;
+  }
+  .cards b {
+    font-size: 17px;
+  }
+  .cards .avatar svg {
+    width: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .cards .avatar {
+    display: none;
+  }
+  .top .avatar {
+    display: none;
+  }
+  .quantity {
+    display: none;
+  }
+  .lesson > div:first-child {
+    width: 40px;
+  }
+  .lesson small {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.school img {
+  object-fit: contain;
+  border-radius: 8px;
+}
+.school strong,
+.profile strong,
+.breadcrumb {
+  overflow-wrap: anywhere;
+}
+.resultcount {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.resultcount button {
+  font-size: 12px;
+}
+.scroll tbody tr:hover {
+  background: var(--bg);
+}
+.scroll td .actions {
+  gap: 4px;
+}
+.scroll td button {
+  font-size: 12px;
+}
+.scroll th {
+  font-size: 12px;
+  font-weight: 600;
+}
+.scroll td {
+  font-variant-numeric: tabular-nums;
+}
+.roster input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+}
+.roster td label {
+  font-weight: 650;
+  font-size: 14px;
+}
+.roster td .link {
+  margin: 5px 0 0;
+  color: var(--accent);
+  font-weight: 500;
+}
+.class-tag {
+  border-radius: 7px;
+  display: inline-block;
+  background: var(--soft);
+  color: var(--accent);
+  padding: 5px 9px;
+}
+.progress {
+  font-size: 12px;
+  color: var(--muted);
+}
+.progress b {
+  color: var(--ink);
+}
+progress {
+  display: block;
+  width: 94px;
+  height: 6px;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 7px;
+  accent-color: var(--accent);
+  background: var(--line);
+}
+progress::-webkit-progress-bar {
+  background: var(--line);
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 10px;
+}
+.modal header {
+  position: sticky;
+  top: -22px;
+  background: var(--paper);
+  z-index: 1;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.fields label {
+  line-height: 1.55;
+}
+.fields label:has(input[type="checkbox"]) {
+  background: var(--bg);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  cursor: pointer;
+}
+.fields input[type="checkbox"] {
+  order: -1;
+}
+@media (max-width: 870px) {
+  .content > section:has(.scroll) {
+    padding: 15px;
+  }
+  .content > section > header input,
+  .content > section > header select {
+    flex: 1;
+    min-width: 125px;
+  }
+  .roster header > input {
+    flex-basis: 100% !important;
+  }
+  .scroll table,
+  .scroll tbody,
+  .scroll tr {
+    display: block;
+    width: 100%;
+    white-space: normal;
+  }
+  .scroll thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .scroll td {
+    padding: 7px 0;
+    border: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: right;
+    gap: 10px;
+    overflow-wrap: anywhere;
+  }
+  .scroll td:before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .scroll td:first-child {
+    font-weight: 650;
+    font-size: 14px;
+    text-align: left;
+    justify-content: flex-start;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 5px;
+  }
+  .scroll td:first-child:before,
+  .scroll td:empty,
+  .scroll td:has(.actions:empty),
+  .scroll td:has(.actions):before {
+    display: none;
+  }
+  .scroll tr {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .scroll tbody tr:hover {
+    background: none;
+  }
+  .scroll .actions {
+    width: 100%;
+    justify-content: space-evenly;
+  }
+  .scroll td .actions button,
+  .scroll td > button {
+    padding: 12px;
+    background: var(--bg);
+    min-height: 44px;
+    flex: 1;
+  }
+  .scroll td:has(.actions) {
+    padding: 10px 0 0;
+  }
+  .roster td:first-child > div {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .roster td:first-child label {
+    display: flex;
+    align-items: center;
+  }
+  .roster td .link {
+    margin: 0;
+    padding: 9px 4px;
+  }
+  .roster .badge {
+    font-size: 12px;
+  }
+}
+@media (max-width: 510px) {
+  .top:has(.badge) .avatar,
+  .top:has(.badge) .breadcrumb {
+    display: none;
+  }
+  .top:has(.badge) .quick {
+    margin-left: 0;
+  }
+  .top:has(.badge) .badge {
+    margin-right: auto;
+  }
+  .modal header {
+    top: -15px;
+  }
+  .roster header .primary {
+    width: 100%;
+  }
+  .fields input,
+  .fields select,
+  .finder input {
+    font-size: 16px;
+  }
+  .scenic h1 {
+    max-width: 160px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 671px) {
+  .scenic:before {
+    mask-image: linear-gradient(to left, #000 0, #000 300px, transparent 510px);
+  }
+}
+.top button[title="Temă"] {
+  color: var(--ink);
+}

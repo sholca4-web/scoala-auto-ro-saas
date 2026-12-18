@@ -4,6 +4,7 @@ const assets = [
   "/",
   "/manifest.webmanifest",
   "/icon.svg",
+  "/drive.svg",
   ...readdirSync("out/_next/static", { recursive: true })
     .filter((x) => /\.(js|css|woff2)$/.test(x))
     .map((x) => "/_next/static/" + x),
