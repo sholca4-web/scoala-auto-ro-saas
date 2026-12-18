@@ -340,3 +340,8 @@
     color: var(--paper);
   }
 }
+@media print {
+  .spread[data-rotate="true"] {
+    transform: rotate(180deg);
+  }
+}

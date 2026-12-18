@@ -74,6 +74,11 @@ try {
   assert(Math.abs((await cell.boundingBox()).width - after.width) < 1);
   await pick(3);
   for (const [mode, count] of [
+    ["long", 4],
+    ["side0", 1],
+    ["side1", 1],
+    ["side2", 1],
+    ["side3", 1],
     ["front", 2],
     ["back", 2],
     ["read", 8],
@@ -81,6 +86,13 @@ try {
   ]) {
     await p.selectOption('[aria-label="Așezare caiet"]', mode);
     assert.equal(await p.locator(".spread,.single").count(), count);
+    if (mode === "long")
+      assert.deepEqual(
+        await p
+          .locator(".spread[data-rotate=true]")
+          .evaluateAll((es) => es.map((e) => e.dataset.pages)),
+        ["2-7", "4-5"],
+      );
     await check(mode);
   }
   assert.deepEqual(

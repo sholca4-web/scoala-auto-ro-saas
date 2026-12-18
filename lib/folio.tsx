@@ -998,7 +998,20 @@ export function Folio({
               value={mode}
               onChange={(e) => layout(e.target.value)}
             >
-              <option value="both">Broșură A4 • față-verso</option>
+              <option value="both">A4 • întoarcere pe latura scurtă</option>
+              <option value="long">
+                A4 • latura lungă (corectează versoul inversat)
+              </option>
+              {[
+                "Foaia 1 • față (8 și 1)",
+                "Foaia 1 • verso (2 și 7)",
+                "Foaia 2 • față (6 și 3)",
+                "Foaia 2 • verso (4 și 5)",
+              ].map((label, i) => (
+                <option key={i} value={"side" + i}>
+                  {label}
+                </option>
+              ))}
               <option value="read">Pagină cu pagină • A5</option>
               <option value="front">Manual • doar fețele</option>
               <option value="back">Manual • doar versourile</option>
@@ -1028,7 +1041,12 @@ export function Folio({
         </div>
         <small>
           {book && mode !== "read"
-            ? "A4 orizontal • 100% • întoarcere pe latura scurtă. "
+            ? "A4 orizontal • 1 pagină pe coală • dezactivează modul Broșură al imprimantei. " +
+              (mode === "long"
+                ? "Alege duplex pe latura lungă. Versourile se rotesc la tipărire."
+                : mode === "both"
+                  ? "Alege duplex pe latura scurtă. Dacă versoul iese invers, schimbă latura."
+                  : "Tipărește pe o singură parte. Folosește aceeași foaie pentru față și verso.")
             : ""}
           {type === 4 ? "Pentru duplex imprimă separat caietul. " : ""}
           {types.includes(0)
@@ -1081,9 +1099,12 @@ export function Folio({
               const order =
                 mode === "read"
                   ? range(sheets.length).map((i) => [i + 1])
-                  : spreads(sheets.length).filter(
-                      (_, i) =>
-                        mode === "both" || i % 2 === (mode === "back" ? 1 : 0),
+                  : spreads(sheets.length).filter((_, i) =>
+                      mode.startsWith("side")
+                        ? mode === "side" + i
+                        : mode === "long" ||
+                          mode === "both" ||
+                          i % 2 === (mode === "back" ? 1 : 0),
                     );
               return (
                 <div key={id}>
@@ -1103,6 +1124,12 @@ export function Folio({
                     <div
                       key={pair.join()}
                       data-pages={pair.join("-")}
+                      data-rotate={
+                        mode === "long" &&
+                        pair[0] % 2 === 0 &&
+                        pair[1] % 2 === 1 &&
+                        pair[0] < pair[1]
+                      }
                       className={pair.length === 2 ? "spread" : "single"}
                     >
                       {pair.map((i) => (
