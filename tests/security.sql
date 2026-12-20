@@ -11,6 +11,12 @@ insert into members(school_id,user_id,role_name,display_name) values
 insert into students(school_id,id,registration,surname,given_name,category) select id,id,'1','X','Y','B' from auth.users;
 set local role authenticated;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+insert into ci_copies values(auth.uid(),auth.uid(),'data:image/jpeg;base64,/9j/AAAAA');
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
+do $$begin if exists(select from ci_copies) then raise exception 'copie CI expusă instructorului'; end if; end$$;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+do $$begin if not exists(select from ci_copies) then raise exception 'CI inaccesibil'; end if; end$$;
+delete from ci_copies where school_id=auth.uid();
 do $$
 declare s uuid:=auth.uid(); i uuid:='00000000-0000-0000-0000-000000000002';
 begin

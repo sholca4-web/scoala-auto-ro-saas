@@ -39,15 +39,17 @@ try {
   const sample = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 900;
-    c.height = 400;
+    c.height = 580;
     const ctx = c.getContext("2d");
     ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, 900, 400);
+    ctx.fillRect(0, 0, 900, 580);
     ctx.font = "52px Arial";
     ctx.fillStyle = "black";
     ctx.fillText("CNP 1960523420017", 30, 100);
     ctx.fillText("NUME POPESCU", 30, 190);
     ctx.fillText("PRENUME ANA", 30, 280);
+    ctx.fillText("SPCLEP TEST", 30, 380);
+    ctx.fillText("21.03.22 - 23.05.2032", 30, 480);
     return c.toDataURL().split(",")[1];
   });
   await page.locator("input[type=file]").setInputFiles({
@@ -64,6 +66,9 @@ try {
   assert.equal(await page.inputValue("[name=cnp]"), "1960523420017");
   assert.equal(await page.inputValue("[name=surname]"), "POPESCU");
   assert.equal(await page.inputValue("[name=birth]"), "1996-05-23");
+  assert.equal(await page.inputValue("[name=issuer]"), "SPCLEP TEST");
+  assert.equal(await page.inputValue("[name=issued_on]"), "2022-03-21");
+  assert.equal(await page.inputValue("[name=expires_on]"), "2032-05-23");
   assert.equal(await page.inputValue("[name=given_name]"), "ANA");
   await page.fill("[name=given_name]", "Ana");
   await page.fill("[name=surname]", "Test");

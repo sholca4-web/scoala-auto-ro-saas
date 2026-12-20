@@ -1,3 +1,4 @@
+import { saveCopy, CopyDraft } from "./ci-copy";
 import { Scan } from "./ocr";
 import { Data, Row, Op, docs, date, uid, stages, names } from "./data";
 import { Form } from "./forms";
@@ -26,6 +27,7 @@ export function studentForm(
 ): Form {
   const ident = d.identities.find((x) => x.student_id === s?.id);
   const id = s?.id || uid();
+  const draft: CopyDraft = { student: id, school: d.schools[0]?.school_id };
   const fields: Row = {
     given_name: ["Prenume"],
     surname: ["Nume"],
@@ -117,6 +119,8 @@ export function studentForm(
     examDate: ["Data examenului", "date"],
     examCounty: ["Județ examinare"],
     instructorCert: ["Atestat instructor / valabilitate"],
+    teacherCert: ["Atestat profesor / valabilitate"],
+    graduationDate: ["Data eliberării certificatului", "date"],
   };
   return {
     afterSave: afterSave ? () => afterSave(id) : undefined,
@@ -138,7 +142,7 @@ export function studentForm(
           g.instructor_id || "";
       }
     },
-    extra: <Scan />,
+    extra: <Scan draft={draft} existingStudent={!!s} />,
     title: s ? "Fișă elev" : "Elev nou",
     initial: {
       target_minutes: 1800,
@@ -191,7 +195,7 @@ export function studentForm(
         ]),
       ),
     },
-    submit: (v) => {
+    submit: async (v) => {
       if (v.cnp && !/^[1-9]\d{12}$/.test(v.cnp))
         throw Error("CNP invalid. Sunt necesare 13 cifre.");
       if (
@@ -238,7 +242,9 @@ export function studentForm(
             .join(", ") || null;
       const pick = (map: Row) =>
         Object.fromEntries(Object.keys(map).map((k) => [k, v[k]]));
-      return save(
+      if (draft.photo && draft.cnp && draft.cnp !== v.cnp)
+        throw Error("CNP modificat. Verifică și reatașează copia corectă.");
+      await save(
         {
           table: "students",
           edit: !!s,
@@ -273,6 +279,15 @@ export function studentForm(
           };
         }),
       );
+      if (draft.photo)
+        try {
+          await saveCopy(draft);
+        } catch (e: any) {
+          alert(
+            "Fișa a fost trimisă spre salvare, dar copia CI nu a fost atașată. " +
+              e.message,
+          );
+        }
     },
   };
 }

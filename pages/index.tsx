@@ -1792,6 +1792,7 @@ export default function Home() {
                         initial: school.paperwork || {},
                         fields: {
                           director: ["Director", "text", true],
+                          secretary: ["Secretar", "text", true],
                           manager: ["Manager activitate", "text", true],
                           position: ["Funcție reprezentant", "text", true],
                           trade: ["Registrul comerțului", "text", true],

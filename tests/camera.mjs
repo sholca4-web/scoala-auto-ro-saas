@@ -35,6 +35,21 @@ try {
     (width) => document.querySelector(".idscan canvas").height === width,
     w,
   );
+  await click("Tipărește fotografia CI");
+  await p.waitForFunction(
+    () =>
+      document.querySelector("iframe")?.contentDocument?.querySelector("img")
+        ?.naturalWidth > 0,
+  );
+  assert(
+    await p
+      .locator("iframe")
+      .evaluate((f) =>
+        f.contentDocument
+          .querySelector("img")
+          .src.startsWith("data:image/jpeg;base64,"),
+      ),
+  );
   await click("Anulează");
   assert(await p.locator(".idscan canvas").isHidden());
   console.log("Camera simulată, captură, oprirea camerei și rotire OK");

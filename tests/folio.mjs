@@ -62,6 +62,13 @@ try {
         /VIII. ALTE CLAUZE/,
       );
     }
+    if (i === 1) {
+      assert.equal(await p.locator(".official").count(), 2);
+      assert.match(
+        await p.locator(".official").last().innerText(),
+        /CERTIFICAT DE ABSOLVIRE/,
+      );
+    }
     await check(i);
   }
   await pick(1);

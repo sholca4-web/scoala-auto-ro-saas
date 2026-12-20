@@ -388,3 +388,22 @@
   font-size: 10.8pt;
   line-height: 1.28;
 }
+.folio .graduation {
+  font:
+    12pt/1.65 "Times New Roman",
+    serif;
+}
+.folio .certPeople {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm;
+  text-align: center;
+  margin-top: 10mm;
+  font:
+    10pt/1.35 "Times New Roman",
+    serif;
+  overflow-wrap: anywhere;
+}
+.folio .certPeople b {
+  max-width: 100%;
+}

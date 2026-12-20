@@ -724,6 +724,95 @@ function FormPage({ m, n }: { m: Model; n: number }) {
       </div>
     );
   }
+  if (n === -2)
+    return (
+      <div className="graduation">
+        <center
+          style={{
+            border: "1px solid",
+            width: "94mm",
+            padding: "6mm",
+            marginBottom: "9mm",
+          }}
+        >
+          <b>CERTIFICAT DE ABSOLVIRE</b>
+        </center>
+        <div style={{ textIndent: "12mm" }}>
+          2. Se certifică absolvirea cursurilor de pregătire teoretice și
+          practice în vederea susținerii examenului pentru obținerea permisului
+          de conducere categoria {line(s.category, 25)}, organizate de{" "}
+          {line(h.name, 145)}, în perioada {line(dt(g.starts), 25)} –{" "}
+          {line(dt(g.ends), 25)}.
+        </div>
+        <div style={{ marginTop: "7mm" }}>
+          Data eliberării {line(dt(a.graduationDate), 35)}
+        </div>
+        <div className="certPeople">
+          {[
+            ["DIRECTOR", b.director],
+            ["SECRETAR", b.secretary],
+          ].map(([role, person], i) => (
+            <div key={role}>
+              <b>{role}</b>
+              <br />
+              {line(person, 65)}
+              <br />
+              {line("", 65)}
+              <br />
+              <small>
+                (nume, prenume și semnătură{i === 0 ? " și ștampilă" : ""})
+              </small>
+            </div>
+          ))}
+        </div>
+        <div
+          className="certPeople"
+          style={{ gridTemplateColumns: "1fr 1fr 1.3fr", marginTop: "19mm" }}
+        >
+          {[
+            ["PROFESOR DE LEGISLAȚIE RUTIERĂ", g.teacher, a.teacherCert],
+            [
+              "INSTRUCTOR AUTO DE PREGĂTIRE PRACTICĂ",
+              teacher,
+              a.instructorCert,
+            ],
+          ].map(([role, person, cert]) => (
+            <div key={role}>
+              <b>{role}</b>
+              <br />
+              {line(person, 46)}
+              <br />
+              <small>
+                (nume, prenume și semnătură)
+                <br />
+                Nr. atestat / valabil până la data de
+              </small>
+              <br />
+              {line(cert, 46)}
+            </div>
+          ))}
+          <div>
+            <b>MEDIC</b>
+            <br />
+            <br />
+            APT/INAPT PENTRU CONDUCEREA AUTOVEHICULELOR DIN GRUPA I / II
+            <br />
+            ȘI RESTRICȚII APLICATE (după caz)
+            <br />
+            {line("", 57)}
+            <br />
+            <small>(nume, prenume, semnătura, ștampila și parafa)</small>
+            <div style={{ marginTop: "10mm", textAlign: "left" }}>
+              Fișa medicală nr. {line("", 14)} din {line("", 13)}
+              <br />
+              Unitatea medicală emitentă {line("", 16)}
+              <br />
+              {line("", 57)}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   if (n === 1)
     return (
       <>
@@ -1209,6 +1298,8 @@ export function Folio({
                   : "Tipărește pe o singură parte. Folosește aceeași foaie pentru față și verso.")
             : ""}
           {type === 4 ? "Pentru duplex imprimă separat caietul. " : ""}
+          {type === 1 &&
+            "Fișă și certificat • 2 pagini A4. Față-verso pe latura lungă. "}
           {types.includes(0)
             ? "Contract • 2 pagini A4. Pentru față-verso, alege latura lungă. "
             : ""}
@@ -1270,7 +1361,9 @@ export function Folio({
                 <div key={id}>
                   {types
                     .filter((n) => n < 3)
-                    .flatMap((n) => (n === 0 ? [0, -1] : [n]))
+                    .flatMap((n) =>
+                      n === 0 ? [0, -1] : n === 1 ? [1, -2] : [n],
+                    )
                     .map((n) => (
                       <div
                         className="official"
