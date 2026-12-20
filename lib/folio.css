@@ -384,3 +384,7 @@
   text-indent: 0;
   max-width: 100%;
 }
+.folio .legal.contractBack {
+  font-size: 10.8pt;
+  line-height: 1.28;
+}

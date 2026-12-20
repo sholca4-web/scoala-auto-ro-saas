@@ -560,13 +560,23 @@ function FormPage({ m, n }: { m: Model; n: number }) {
         {line(h.cui)}, în calitate de <b>prestator servicii</b>.<br />
         2. Dl./d-na {line(name, 48)}, fiul (fiica) lui {line(a.father)} și al
         (a) {line(a.mother)}, nume anterior {line(a.previous)}, data nașterii{" "}
-        {line(dt(a.birth))}, domiciliu {line(c.address, 95)}, act de identitate{" "}
-        {ident}, cod numeric personal {line(c.cnp, 32)}, studii{" "}
-        {line(a.studies)}, ocupația {line(a.job)}, loc de muncă {line(a.work)},
-        tel. acasă {line(s.phone)}, tel. serviciu {line(a.workPhone)}, posesor
-        al permisului de conducere categorie/subcategorie {line(a.prior)},
-        eliberat de {line(a.permitBy)} la data de {line(dt(a.permitDate))}, în
-        calitate de <b>solicitant al școlarizării</b>.<br />
+        {line(dt(a.birth))}, domiciliu{" "}
+        {a.city || a.street ? (
+          <>
+            jud./sect. {line(a.county)} localitatea {line(a.city, 40)} str.{" "}
+            {line(a.street, 35)} nr. {line(a.house, 8)} bl. {line(a.block, 8)}{" "}
+            sc. {line(a.stairs, 8)} ap. {line(a.flat, 8)}
+          </>
+        ) : (
+          line(c.address, 95)
+        )}
+        , act de identitate {ident}, cod numeric personal {line(c.cnp, 32)},
+        studii {line(a.studies)}, ocupația {line(a.job)}, loc de muncă{" "}
+        {line(a.work)}, tel. acasă {line(s.phone)}, tel. serviciu{" "}
+        {line(a.workPhone)}, posesor al permisului de conducere
+        categorie/subcategorie {line(a.prior)}, eliberat de {line(a.permitBy)}{" "}
+        la data de {line(dt(a.permitDate))}, în calitate de{" "}
+        <b>solicitant al școlarizării</b>.<br />
         <b>II. OBIECTUL CONTRACTULUI</b>
         <br />
         Pregătirea teoretică și practică în vederea obținerii permisului de
@@ -609,13 +619,111 @@ function FormPage({ m, n }: { m: Model; n: number }) {
             {i + 1}. {x}
           </div>
         ))}
+      </div>
+    );
+  if (n === -1) {
+    const [year, month, day] = (a.contractDate || "").split("-");
+    return (
+      <div className="legal contractBack">
+        8. Să informeze cursanții înainte de începerea cursurilor asupra modului
+        de desfășurare a orelor.
+        <br />
+        9. Să respecte planul de învățământ, programa școlară și orarul
+        stabilit.
+        <br />
+        10. Să facă public prin afișare la sediu orarul, planul de învățământ,
+        programa școlară și tarifele pentru serviciile prestate.
+        <br />
+        <b>Obligațiile solicitantului (cursantului)</b> să depună
+        {[
+          "Copia actului de identitate.",
+          "Copia permisului de conducere.",
+          "Certificat medical cu mențiunea „Apt” (în original).",
+          "Avizul psihologic (în original).",
+          "Cazierul judiciar (în original).",
+          "Declarație notarială din care să rezulte că nu posedă alt permis de conducere național.",
+          "Să înștiințeze în scris conducerea școlii despre orice modificare apărută cu privire la documentele de mai sus, în perioada cuprinsă între data depunerii documentelor respective și data finalizării pregătirii.",
+          "Să se prezinte la orele de pregătire teoretică și practică într-o stare psihofizică adecvată.",
+          "Pe parcursul orelor de curs să aibă asupra sa actul de identitate și Caietul cursantului pe care să le prezinte la cerere organelor de control.",
+          "Să se prezinte la orele de pregătire teoretică conform orarului grupei în care a fost repartizat.",
+          "Să respecte întocmai planificarea orelor de pregătire practică convenite de comun acord cu instructorul. Ora de pregătire practică, ca și cea teoretică, este considerată ora didactică, de 50 de minute și va fi urmată de o pauză de 10 minute. Orele neefectuate din alte motive vor fi reprogramate.",
+        ].map((text, i) => (
+          <div key={i}>
+            {i + 1}. {text}
+          </div>
+        ))}
+        <b>VI. REZILIEREA CONTRACTULUI</b> se face în următoarele cazuri
+        <br />
+        1. În cazul neîndeplinirii obligațiilor stipulate în prezentul contract
+        de una din părți.
+        <br />
+        2. De către școală, în cazul în care cursantul are manifestări
+        incompatibile cu calitatea de conducător.
+        <br />
+        <b>VII. DURATA CONTRACTULUI</b> Prezentul contract se încheie pe o
+        perioadă de 6 luni. Cursantul are obligația de a finaliza pregătirea în
+        acest interval.
+        <br />
+        <b>VIII. ALTE CLAUZE</b>
+        <br />
+        În cazul în care cursantul solicită retragerea de la școală, după
+        începerea cursurilor, din sumele achitate se vor reține contravaloarea
+        orelor teoretice și practice efectuate.
         {h.contract_text && (
           <div style={{ whiteSpace: "pre-wrap" }}>{h.contract_text}</div>
         )}
-        <br />
-        Prestator ……………………………　　　　 Cursant ……………………………
+        <center>
+          <b>NOTĂ DE INFORMARE</b>
+        </center>
+        <div style={{ fontSize: "10pt" }}>
+          Conform prevederilor Regulamentului (UE) 2016/679 al Parlamentului
+          European și al Consiliului din 27 aprilie 2016 privind protecția
+          persoanelor fizice în ceea ce privește prelucrarea datelor cu caracter
+          personal și privind libera circulație a acestor date și de abrogare a
+          Directivei 95/46/CE (Regulamentul general privind protecția datelor)
+          beneficiați de dreptul la informare, dreptul de acces, dreptul la
+          rectificare, dreptul la ștergerea datelor (dreptul de a fi uitat),
+          dreptul la restricționarea prelucrării, dreptul la portabilitatea
+          datelor, dreptul la opoziție, dreptul de a nu face obiectul unei
+          decizii bazate exclusiv pe prelucrarea automatizată și dreptul de a
+          depune o plângere la autoritatea de supraveghere. Pentru exercitarea
+          acestor drepturi, vă puteți adresa cu o cerere scrisă, datată și
+          semnată, la Instituția Prefectului Județului {line(a.examCounty, 22)}.
+          Totodată, în situația în care considerați că prelucrarea datelor cu
+          caracter personal încalcă prevederile legale în vigoare, aveți
+          posibilitatea de a depune o plângere la Autoritatea de Supraveghere a
+          Prelucrării Datelor cu Caracter Personal (ANSPDCP) cu sediul în
+          București, B-dul G-ral. Gheorghe Magheru nr. 28-30, Sector 1. De
+          asemenea, fără a fi adusă vreo atingere posibilității de a vă adresa
+          cu plângere autorității de supraveghere, aveți dreptul de a vă adresa
+          instanței competente în vederea apărării oricăror drepturi generate de
+          prevederile Regulamentului (UE) 2016/679 care v-au fost încălcate.
+        </div>
+        <div style={{ margin: "6mm 0" }}>
+          Data încheierii contractului　　　 ziua {line(day, 12)} luna{" "}
+          {line(month, 12)} anul {line(year, 16)}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-around",
+            textAlign: "center",
+          }}
+        >
+          <div>
+            ȘCOALA DE CONDUCĂTORI AUTO
+            <br />
+            {line(h.name, 60)}
+          </div>
+          <div>
+            SEMNĂTURA
+            <br />
+            {line("", 50)}
+          </div>
+        </div>
       </div>
     );
+  }
   if (n === 1)
     return (
       <>
@@ -1102,7 +1210,7 @@ export function Folio({
             : ""}
           {type === 4 ? "Pentru duplex imprimă separat caietul. " : ""}
           {types.includes(0)
-            ? "Contract după pagina primită. Verifică toate clauzele. "
+            ? "Contract • 2 pagini A4. Pentru față-verso, alege latura lungă. "
             : ""}
           {editable
             ? "Scrie direct pe pagină. Corecturile se pierd la schimbarea modelului."
@@ -1162,6 +1270,7 @@ export function Folio({
                 <div key={id}>
                   {types
                     .filter((n) => n < 3)
+                    .flatMap((n) => (n === 0 ? [0, -1] : [n]))
                     .map((n) => (
                       <div
                         className="official"

@@ -55,6 +55,13 @@ try {
   }
   for (const i of [0, 1, 2, 3, 4]) {
     await pick(i);
+    if (i === 0) {
+      assert.equal(await p.locator(".official").count(), 2);
+      assert.match(
+        await p.locator(".official").last().innerText(),
+        /VIII. ALTE CLAUZE/,
+      );
+    }
     await check(i);
   }
   await pick(1);
