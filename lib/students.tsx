@@ -1,3 +1,4 @@
+import { available, checkClass } from "./categories";
 import { saveCopy, CopyDraft } from "./ci-copy";
 import { Scan } from "./ocr";
 import { Data, Row, Op, docs, date, uid, stages, names } from "./data";
@@ -6,7 +7,7 @@ export const full = (s?: Row) =>
   s ? [s.given_name, s.surname].join(" ") : "—";
 export const options = (a: string[]) =>
   Object.fromEntries(a.map((x) => [x, x]));
-export const categories = options(["A", "B", "C", "CE", "D"]);
+
 export const complete = (d: Data, id: string) =>
   Object.keys(docs).every((k) =>
     d.documents.some(
@@ -52,7 +53,7 @@ export function studentForm(
       ),
       true,
     ],
-    category: ["Categorie", categories],
+    category: ["Categorie", options(available(d, s?.category))],
     course_type: ["Tip curs"],
     instructor_id: ["Instructor", instructors, true],
     phone: ["Telefon", "tel", true],
@@ -148,7 +149,7 @@ export function studentForm(
       target_minutes: 1800,
       studentKey: id,
       status: "inscris",
-      category: "B",
+      category: available(d).includes("B") ? "B" : available(d)[0],
       course_type: "Standard",
       registration: String(
         1 +
@@ -196,6 +197,8 @@ export function studentForm(
       ),
     },
     submit: async (v) => {
+      if (s?.category !== v.category || s?.instructor_id !== v.instructor_id)
+        checkClass(d, v);
       if (v.cnp && !/^[1-9]\d{12}$/.test(v.cnp))
         throw Error("CNP invalid. Sunt necesare 13 cifre.");
       if (

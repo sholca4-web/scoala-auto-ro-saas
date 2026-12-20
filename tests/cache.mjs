@@ -1,5 +1,6 @@
 import { readdirSync, writeFileSync } from "node:fs";
 const assets = [
+  ...readdirSync("out/apex").map((x) => "/apex/" + x),
   ...readdirSync("out/ocr").map((x) => "/ocr/" + x),
   "/",
   "/manifest.webmanifest",

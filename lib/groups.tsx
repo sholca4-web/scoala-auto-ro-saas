@@ -1,6 +1,7 @@
+import { available, checkClass } from "./categories";
 import { useState } from "react";
 import { Data, Row, date, uid, Op } from "./data";
-import { categories, full, complete } from "./students";
+import { options, full, complete } from "./students";
 import { Form } from "./forms";
 export const days = ["Luni", "Marți", "Miercuri", "Joi", "Vineri", "Sâmbătă"];
 export const subjects = [
@@ -49,7 +50,7 @@ export function Groups({
       initial: {
         year: +date().slice(0, 4),
         capacity: 30,
-        category: "B",
+        category: available(d).includes("B") ? "B" : available(d)[0],
         ...g,
         ...g?.timetable,
       },
@@ -70,7 +71,7 @@ export function Groups({
         series_end: ["Sfârșit serie", "date", true],
         name: ["Grupă"],
         capacity: ["Locuri (1–30)", "number"],
-        category: ["Categorie", categories],
+        category: ["Categorie", options(available(d, g?.category))],
         starts: ["Început grupă", "date"],
         ends: ["Sfârșit grupă", "date"],
         teacher: ["Profesor legislație", "text", true],
@@ -78,6 +79,8 @@ export function Groups({
         ...slots,
       },
       submit: (v) => {
+        if (g?.category !== v.category || g?.instructor_id !== v.instructor_id)
+          checkClass(d, v);
         if (
           !Number.isInteger(v.year) ||
           v.year < 1900 ||

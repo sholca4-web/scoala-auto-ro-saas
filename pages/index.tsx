@@ -1,3 +1,4 @@
+import { available, vehicles, selection } from "../lib/categories";
 import { Groups } from "../lib/groups";
 import { Folio, titles } from "../lib/folio";
 import { Owner, Grid, Verify } from "../lib/Owner";
@@ -44,7 +45,6 @@ import {
   full,
   studentForm,
   options,
-  categories,
   papers,
   missing,
   complete,
@@ -288,6 +288,29 @@ export default function Home() {
             (!state || l.status === state))),
     )
     .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const nextLesson = d.lessons
+    .filter(
+      (l) =>
+        (l.status === "active" ||
+          (l.status === "planned" && Date.parse(l.ends_at) > Date.now())) &&
+        (role !== "instructor" || l.instructor_id === user.id),
+    )
+    .sort(
+      (a, b) =>
+        Number(b.status === "active") - Number(a.status === "active") ||
+        Date.parse(a.starts_at) - Date.parse(b.starts_at),
+    )[0];
+  const focusClass =
+    d.students.find((s) => s.id === nextLesson?.student_id)?.category ||
+    d.vehicles.find((v) => v.id === nextLesson?.vehicle_id)?.category ||
+    (role === "instructor"
+      ? d.instructors
+          .find((i) => i.id === user.id)
+          ?.categories?.find((k: string) => available(d).includes(k))
+      : null) ||
+    d.students.find((s) => !s.archived && available(d).includes(s.category))
+      ?.category ||
+    (available(d).includes("B") ? "B" : available(d)[0]);
   const active = d.students.filter((s) => !s.archived);
   const ready = active.filter((s) => complete(d, s.id)).length,
     total = active.length;
@@ -1134,6 +1157,61 @@ export default function Home() {
                       </button>
                     ))}
                 </div>
+                <div className="apexHero">
+                  <img
+                    alt=""
+                    src={"/apex/" + (vehicles[focusClass] ?? 0) + ".webp"}
+                  />
+                  <div>
+                    <span>
+                      {nextLesson
+                        ? nextLesson.status === "active"
+                          ? "Ședință în curs"
+                          : "Următoarea ședință"
+                        : "Calendarul tău"}
+                    </span>
+                    <strong>
+                      {nextLesson
+                        ? clock(nextLesson.starts_at)
+                        : "Program liber"}
+                    </strong>
+                    {nextLesson && (
+                      <b>
+                        {students[nextLesson.student_id]} ·{" "}
+                        {dayOf(nextLesson.starts_at) === date()
+                          ? "Astăzi"
+                          : roman(dayOf(nextLesson.starts_at), {
+                              day: "numeric",
+                              month: "long",
+                            })}
+                      </b>
+                    )}
+                    <p>
+                      {nextLesson
+                        ? "Categoria " +
+                          focusClass +
+                          "  ·  " +
+                          (cars[nextLesson.vehicle_id] || "Practică")
+                        : "Nu ai ședințe programate."}
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        if (nextLesson && write)
+                          open(drive(d, nextLesson, save));
+                        else {
+                          move(0);
+                          go(2);
+                        }
+                      }}
+                    >
+                      {nextLesson && write
+                        ? "Deschide ședința"
+                        : "Vezi calendarul"}
+                      <ChevronRight />
+                    </button>
+                  </div>
+                </div>
                 <div className="columns">
                   {agendaBox}
                   <div>
@@ -1154,9 +1232,9 @@ export default function Home() {
                             className="ring"
                             style={{
                               background:
-                                "conic-gradient(#624de8 " +
+                                "conic-gradient(#f66324 " +
                                 (100 * ready) / (total || 1) +
-                                "%, #ffb85c 0)",
+                                "%, #ffcc92 0)",
                             }}
                           >
                             <div>
@@ -1528,7 +1606,7 @@ export default function Home() {
                         action("Pachet", () =>
                           add("packages", "Pachet", {
                             name: ["Denumire"],
-                            category: ["Categorie", categories],
+                            category: ["Categorie", options(available(d))],
                             minutes: ["Minute", "number"],
                             amount: ["Lei", "number"],
                           }),
@@ -1692,9 +1770,19 @@ export default function Home() {
                           ],
                           slot: ["Slot instructor", "number", true],
                           certificate_until: ["Atestat", "date", true],
+                          ...selection(available(d), [], () => {}).fields,
                         },
-                        submit: ({ slot, certificate_until, ...v }) =>
-                          save(
+                        sections: {
+                          [available(d)[0]]: "Categorii pentru instructor",
+                        },
+                        submit: ({ slot, certificate_until, ...v }) => {
+                          const codes = available(d).filter((k) => v[k]);
+                          for (const k of available(d)) delete v[k];
+                          if (v.role_name === "instructor" && !codes.length)
+                            throw Error(
+                              "Selectează categoriile instructorului.",
+                            );
+                          return save(
                             { table: "members", row: { ...v, enabled: true } },
                             ...(v.role_name === "instructor"
                               ? [
@@ -1704,12 +1792,13 @@ export default function Home() {
                                       id: v.user_id,
                                       slot,
                                       certificate_until,
-                                      categories: Object.keys(categories),
+                                      categories: codes,
                                     },
                                   },
                                 ]
                               : []),
-                          ),
+                          );
+                        },
                       }),
                     )}
                 </header>
@@ -1717,7 +1806,38 @@ export default function Home() {
                   ["Nume", "Rol", "Stare", ""],
                   d.members.map((m) => [
                     m.display_name,
-                    m.role_name,
+                    <div>
+                      {m.role_name}
+                      {write &&
+                        d.instructors.some((i) => i.id === m.user_id) && (
+                          <button
+                            className="link"
+                            onClick={() =>
+                              open(
+                                selection(
+                                  available(d),
+                                  d.instructors.find((i) => i.id === m.user_id)
+                                    ?.categories || [],
+                                  (categories) =>
+                                    save({
+                                      table: "instructors",
+                                      edit: true,
+                                      row: {
+                                        id: m.user_id,
+                                        revision: d.instructors.find(
+                                          (i) => i.id === m.user_id,
+                                        )?.revision,
+                                        categories,
+                                      },
+                                    }),
+                                ),
+                              )
+                            }
+                          >
+                            Categorii
+                          </button>
+                        )}
+                    </div>,
                     m.enabled ? "Activ" : "Inactiv",
                     m.user_id !== user.id && write && (
                       <button
@@ -1753,6 +1873,26 @@ export default function Home() {
             {p === 7 && (
               <section>
                 <h2>{school.name}</h2>
+                <p>Categorii · {available(d).join(" · ")}</p>
+                {admin &&
+                  write &&
+                  action("Categorii autorizate", () =>
+                    open(
+                      selection(
+                        Object.keys(vehicles),
+                        available(d),
+                        (categories) =>
+                          save({
+                            table: "schools",
+                            edit: true,
+                            row: {
+                              school_id: user.school,
+                              paperwork: { ...school.paperwork, categories },
+                            },
+                          }),
+                      ),
+                    ),
+                  )}
                 <p>
                   {school.address} • CUI {school.cui} • ARR {school.arr_number}
                 </p>
@@ -1806,7 +1946,10 @@ export default function Home() {
                           save({
                             table: "schools",
                             edit: true,
-                            row: { school_id: user.school, paperwork: v },
+                            row: {
+                              school_id: user.school,
+                              paperwork: { ...school.paperwork, ...v },
+                            },
                           }),
                       })
                     }
@@ -1940,7 +2083,7 @@ export default function Home() {
       "Vehicul",
       {
         plate: ["Număr"],
-        category: ["Categorie", categories],
+        category: ["Categorie", options(available(d, v?.category))],
         slot: ["Slot", "number", true],
         vin: ["Șasiu"],
         coupling: ["Cuplaj", "text", true],

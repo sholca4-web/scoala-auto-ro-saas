@@ -1,0 +1,290 @@
+@media screen {
+  :root,
+  :root[data-mode="light"] {
+    --bg: #f7f6f2;
+    --paper: #fff;
+    --line: #e6e3dd;
+    --ink: #191a1c;
+    --muted: #656368;
+    --accent: #bd450d;
+    --soft: #ffeadc;
+    --glow: #ff823125;
+  }
+  :root[data-mode="dark"] {
+    --bg: #121315;
+    --paper: #202124;
+    --line: #39393c;
+    --ink: #faf8f6;
+    --muted: #bab9b7;
+    --accent: #ff985b;
+    --soft: #492c20;
+    --glow: #ed621720;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode="light"]) {
+      --bg: #121315;
+      --paper: #202124;
+      --line: #39393c;
+      --ink: #faf8f6;
+      --muted: #bab9b7;
+      --accent: #ff985b;
+      --soft: #492c20;
+      --glow: #ed621720;
+    }
+  }
+  .app {
+    min-height: 100dvh;
+    background:
+      radial-gradient(ellipse at 92% 8%, var(--glow), transparent 42%),
+      radial-gradient(ellipse at 32% 64%, var(--glow), transparent 46%);
+    background-attachment: fixed;
+  }
+  .app aside {
+    --ink: white;
+    --muted: #c0c0c4;
+    --accent: #ff904e;
+    --bg: #ffffff0b;
+    --line: #ffffff1a;
+    --soft: #ff782821;
+    color: white;
+    background:
+      radial-gradient(ellipse at top left, #302723, transparent 46%), #18191c;
+  }
+  aside .school {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  aside .brand em {
+    background: none;
+    font-size: 13px;
+    color: #ff843d;
+    padding: 0;
+  }
+  aside > button:hover {
+    background: #ffffff12;
+    color: white;
+  }
+  .app aside > button.chosen,
+  .primary,
+  .scenic .actions .primary {
+    background: linear-gradient(115deg, #ff8a40, #ff651b);
+    color: #21150e;
+    box-shadow:
+      inset 0 1px 0 #ffffff45,
+      0 5px 16px #fa5d1326;
+    border-radius: 13px;
+    font-weight: 720;
+  }
+  button.primary:hover,
+  .scenic .primary:hover {
+    background: #ffa265;
+    color: #171719;
+  }
+  .app .top,
+  .app .dock,
+  .cards button,
+  .app .content section:not(.modal) {
+    background: color-mix(in srgb, var(--paper) 73%, transparent);
+    backdrop-filter: blur(20px) saturate(135%);
+    border-color: color-mix(in srgb, var(--line) 75%, transparent);
+    box-shadow:
+      inset 0 1px 0 #ffffff1a,
+      0 6px 24px #25130706;
+  }
+  .app .heading.scenic {
+    background: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    min-height: 0;
+    height: auto;
+    border-radius: 0;
+    overflow: visible;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .app .scenic:before {
+    display: none;
+  }
+  .app .scenic .secondary {
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .cards button .avatar,
+  .legend:first-child i {
+    background: #ffeadb;
+    color: #c34408;
+  }
+  .cards button:nth-child(2) .avatar {
+    background: #d6f3eb;
+    color: #08795c;
+  }
+  .cards button:nth-child(3) .avatar {
+    background: #e2edff;
+    color: #3262a5;
+  }
+  .cards button:nth-child(4) .avatar {
+    background: #fff0c8;
+    color: #9a6306;
+  }
+  .apexHero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 22px;
+    background: #171819;
+    color: white;
+    margin: 0 0 22px;
+    box-shadow: 0 12px 26px #25130616;
+  }
+  .apexHero img {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 68%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 55%;
+    mask-image: linear-gradient(90deg, transparent, #000 38%);
+    z-index: -2;
+  }
+  .apexHero:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(110deg, #ff732116, transparent 40%),
+      linear-gradient(90deg, #141517 5%, #141517ee 26%, transparent 65%);
+    z-index: -1;
+  }
+  .apexHero > div {
+    padding: 26px 32px;
+    width: 55%;
+    overflow-wrap: anywhere;
+  }
+  .apexHero span {
+    font-size: 12px;
+    letter-spacing: 1.55px;
+    font-weight: 650;
+    text-transform: uppercase;
+  }
+  .apexHero span:before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #ff803c;
+    box-shadow: 0 0 0 4px #ff803c22;
+    border-radius: 50%;
+    margin: 0 10px 1px 4px;
+  }
+  .apexHero strong {
+    display: block;
+    color: #ff863f;
+    font-size: clamp(34px, 4vw, 57px);
+    letter-spacing: -0.05em;
+    line-height: 1.15;
+    margin: 7px 0;
+  }
+  .apexHero b {
+    font-size: 17px;
+  }
+  .apexHero p {
+    color: #e0dcd9;
+    margin: 6px 0 18px;
+    font-size: 14px;
+  }
+  .apexHero button {
+    gap: 16px;
+  }
+  .app button:focus-visible {
+    outline-color: #ed782b;
+  }
+  @media (max-width: 740px) {
+    .app .top {
+      background: #161719f2;
+      color: #fff;
+      --muted: #e4e3e1;
+      --bg: #343538;
+    }
+    .app .heading.scenic {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+    .app .scenic .actions {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+    .app .scenic .actions button {
+      flex: 1;
+      padding: 10px 4px;
+      font-size: 12px;
+      min-height: 42px;
+    }
+    .apexHero > div {
+      padding: 20px 16px;
+      width: 100%;
+    }
+    .apexHero img {
+      width: 100%;
+      object-position: 25% center;
+      right: -20%;
+    }
+    .apexHero:before {
+      background:
+        linear-gradient(90deg, #151618 4%, #151618e6 25%, #15161822 88%),
+        linear-gradient(0deg, #101113ae, transparent 89%);
+    }
+    .apexHero b,
+    .apexHero p {
+      display: block;
+      max-width: 70%;
+      font-size: 13px;
+      text-shadow: 0 1px 4px black;
+    }
+    .apexHero span {
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+    .app .dock {
+      background: color-mix(in srgb, var(--paper) 90%, transparent);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -4px 22px #16120d10;
+    }
+    .app .dock .chosen {
+      color: var(--ink);
+      background: var(--soft);
+    }
+  }
+}
+@media screen {
+  .app .scenic p {
+    max-width: none;
+  }
+  .app .scenic .secondary {
+    background: var(--paper);
+  }
+  .app .week .today {
+    background: #242426;
+    color: white;
+    box-shadow: inset 0 0 0 1px #ff832d;
+  }
+  .app .week .load,
+  .app .legend:first-child i {
+    background: #fa732f;
+  }
+  .app .legend:last-child i {
+    background: #ffcc92;
+  }
+  .app .badge.planned {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  @media (max-width: 740px) {
+    .app .top button[title="Temă"] {
+      color: white;
+    }
+  }
+}

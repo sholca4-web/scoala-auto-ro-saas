@@ -1,3 +1,4 @@
+import { available, checkClass } from "./categories";
 import { Row, Data, Op, uid, date } from "./data";
 import { useEffect, useRef, useState } from "react";
 import { Form } from "./forms";
@@ -24,18 +25,50 @@ export function booking(
       student_id: [
         "Elev",
         Object.fromEntries(
-          d.students.filter((s) => s.instructor_id).map((s) => [s.id, full(s)]),
+          d.students
+            .filter(
+              (s) =>
+                !s.archived &&
+                s.instructor_id &&
+                available(d).includes(s.category) &&
+                d.instructors
+                  .find((i) => i.id === s.instructor_id)
+                  ?.categories?.includes(s.category) !== false,
+            )
+            .map((s) => [s.id, full(s) + " · " + s.category]),
         ),
       ],
       vehicle_id: [
         "Vehicul",
         Object.fromEntries(
-          d.vehicles.filter((v) => v.slot).map((v) => [v.id, v.plate]),
+          d.vehicles
+            .filter((v) => v.slot && available(d).includes(v.category))
+            .map((v) => [v.id, v.plate + " · " + v.category]),
         ),
       ],
       start: ["Data și ora", "datetime-local"],
       minutes: ["Durată în minute", "number"],
       weeks: ["Număr de săptămâni", "number"],
+    },
+    onField: (form, key, value) => {
+      if (key !== "student_id") return;
+      const s = d.students.find((x) => x.id === value);
+      const list = form.elements.namedItem("vehicle_id") as HTMLSelectElement;
+      for (const opt of Array.from(list.options)) {
+        const disabled =
+          !!s &&
+          !!opt.value &&
+          (!d.vehicles.some(
+            (v) => v.id === opt.value && v.category === s.category,
+          ) ||
+            !d.assignments.some(
+              (a) =>
+                a.vehicle_id === opt.value &&
+                a.instructor_id === s.instructor_id,
+            ));
+        opt.hidden = opt.disabled = disabled;
+        if (disabled && opt.selected) list.value = "";
+      }
     },
     initial: { start: day + "T09:00", minutes: 90, weeks: 1 },
     submit: ({ student_id, vehicle_id, start, minutes, weeks }) => {
@@ -43,6 +76,9 @@ export function booking(
         v = d.vehicles.find((x) => x.id === vehicle_id)!,
         instructor_id = s.instructor_id,
         recurrence_id = uid();
+      checkClass(d, s);
+      if (s.category !== v.category)
+        throw Error("Alege un vehicul din categoria " + s.category);
       if (
         !d.assignments.some(
           (a) =>
