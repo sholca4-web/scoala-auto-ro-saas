@@ -276,7 +276,7 @@
   margin: 0;
 }
 @media print {
-  body:has(.folio) .print,
+  body:has(.folioTools) .print,
   .folioTools {
     display: none !important;
   }
@@ -301,8 +301,8 @@
   }
 }
 @media print {
-  body:has(.folio) > :not(#__next),
-  body:has(.folio) #__next > :not(.folio) {
+  body:has(.folioTools) > :not(#__next),
+  body:has(.folioTools) #__next > :not(.folio) {
     display: none !important;
   }
   .folio :is(.official, .spread, .single) {
@@ -406,4 +406,21 @@
 }
 .folio .certPeople b {
   max-width: 100%;
+}
+
+@media print {
+  .print .batchDuplex {
+    display: contents !important;
+  }
+  .print .batchDuplex .official + .official,
+  .print > * + .batchDuplex .official:first-child,
+  .print > .batchDuplex + article {
+    break-before: page;
+  }
+}
+@media print {
+  body:has(.batchDuplex):not(:has(.folioTools)) > :not(#__next),
+  body:has(.batchDuplex):not(:has(.folioTools)) #__next > :not(.print) {
+    display: none !important;
+  }
 }

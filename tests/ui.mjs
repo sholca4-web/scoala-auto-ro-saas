@@ -78,6 +78,23 @@ try {
   const studio = page.locator(".studio");
   const choose = async (n) =>
     studio.locator("select[aria-label=Document]").selectOption(String(n));
+  assert.equal(
+    await studio.locator('option[value="100"],option[value="112"]').count(),
+    0,
+  );
+  for (const n of [0, 12]) {
+    await choose(n);
+    assert.equal(await page.locator(".folio .official").count(), 2);
+    await page.getByText(/^2 · Verso/).click();
+    assert(
+      await page
+        .locator(".folio .official")
+        .last()
+        .evaluate((el) => el.getBoundingClientRect().top < innerHeight),
+    );
+    await click("← Înapoi");
+    await click("Documente");
+  }
   await choose(7);
   assert((await studio.locator(".entry").count()) > 0);
   await studio.getByLabel("Text document").fill("Repetăm parcarea cu spatele");

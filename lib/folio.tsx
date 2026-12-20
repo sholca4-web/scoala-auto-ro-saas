@@ -998,6 +998,27 @@ function FormPage({ m, n }: { m: Model; n: number }) {
     </div>
   );
 }
+const formSides = (n: number) => (n === 0 ? [0, -1] : n === 1 ? [1, -2] : [n]);
+export function DuplexPrint({
+  d,
+  id,
+  type,
+}: {
+  d: Data;
+  id: string;
+  type: 0 | 1;
+}) {
+  const model = record(d, id, false);
+  return (
+    <div className="folio batchDuplex">
+      {formSides(type).map((n) => (
+        <div key={n} className="official">
+          <FormPage m={model} n={n} />
+        </div>
+      ))}
+    </div>
+  );
+}
 export const titles = [
   "Contract de școlarizare",
   "Fișa de școlarizare pentru conducerea autovehiculelor",
@@ -1218,6 +1239,33 @@ export function Folio({
               </option>
             ))}
           </select>
+          {(type === 0 || type === 1) &&
+            [0, 1].map((side) => (
+              <button
+                type="button"
+                key={side}
+                onClick={() => {
+                  const target =
+                    pages.current?.querySelectorAll<HTMLElement>(".official")[
+                      side
+                    ];
+                  const pane = pages.current?.closest<HTMLElement>(".folio");
+                  if (target && pane)
+                    pane.scrollTop +=
+                      target.getBoundingClientRect().top -
+                      (pane
+                        .querySelector(".folioTools")
+                        ?.getBoundingClientRect().bottom || 0) -
+                      10;
+                }}
+              >
+                {side === 0
+                  ? "1 · Față"
+                  : type === 0
+                    ? "2 · Verso – clauze"
+                    : "2 · Verso – certificat"}
+              </button>
+            ))}
           <select
             aria-label="Completare"
             disabled={!ids[0] && !config.group}
@@ -1361,9 +1409,7 @@ export function Folio({
                 <div key={id}>
                   {types
                     .filter((n) => n < 3)
-                    .flatMap((n) =>
-                      n === 0 ? [0, -1] : n === 1 ? [1, -2] : [n],
-                    )
+                    .flatMap(formSides)
                     .map((n) => (
                       <div
                         className="official"

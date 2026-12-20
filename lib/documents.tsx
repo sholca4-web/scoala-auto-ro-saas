@@ -1,3 +1,4 @@
+import { DuplexPrint } from "./folio";
 import { pageImage } from "./import-page";
 import { useEffect, useRef, useState } from "react";
 import { Printer, Save, X, Eye, PenLine, Plus } from "lucide-react";
@@ -445,6 +446,10 @@ export function Print({
       {ids.flatMap((id) =>
         types.flatMap((t) => {
           const n = papers.indexOf(t);
+          if (n === 0 || n === 12)
+            return [
+              <DuplexPrint key={id + t} d={d} id={id} type={n === 0 ? 0 : 1} />,
+            ];
           return (
             n === 5
               ? d.payments.filter((x) => x.student_id === id)
@@ -613,13 +618,35 @@ export function Editor({
             aria-label="Document"
             value={n}
             disabled={busy}
-            onChange={(e) => load(+e.target.value)}
+            onChange={(e) => {
+              const next = +e.target.value;
+              if (next === 0 || next === 12) {
+                if (allow()) {
+                  close();
+                  forms(next === 0 ? 0 : 1);
+                }
+              } else load(next);
+            }}
           >
-            {papers.map((t, i) => (
-              <option value={i} key={t} disabled={i === 5 && !payments.length}>
-                {t}
+            <optgroup label="Formulare complete • față-verso">
+              <option value="0">Contract de școlarizare • 2 pagini</option>
+              <option value="12">
+                Fișa de școlarizare + certificat • 2 pagini
               </option>
-            ))}
+            </optgroup>
+            <optgroup label="Alte documente">
+              {papers.map((t, i) =>
+                i === 0 || i === 12 ? null : (
+                  <option
+                    value={i}
+                    key={t}
+                    disabled={i === 5 && !payments.length}
+                  >
+                    {t}
+                  </option>
+                ),
+              )}
+            </optgroup>
           </select>
         )}
         {n === 5 && (
