@@ -56,3 +56,17 @@ for (const entry of [
   { ...skoda, category: "CE" },
 ])
   assert.equal(vehicleImage(entry, [], "default"), "default");
+import { parseCI } from "../lib/identity.ts";
+const noisy = parseCI(
+  "NUME / NOM / LAST NAME\nȘ N N VA N EEE\nPRENUME / FIRST NAME\nANA\nDOMICILIU / ADRESSE / ADDREȘS N VEI _ PE DE\nJud. CJ Mun. CLUJV// I RN EEE = EEE\nStr. LUNGA Bl. 2 Sc. A Ap. NAN",
+);
+for (const key of ["surname", "city", "address", "flat"])
+  assert.equal(noisy[key], undefined, key);
+assert.equal(noisy.street, "LUNGA");
+assert.equal(noisy.given_name, "ANA");
+const retry = parseCI(
+  "SERIA X X NR. 1 2 3 4 5 6\nNUME\nN N EEE\nPRENUME\nANA\nIDROUIONESCU<<ANA<MARIA<<<<",
+);
+assert.equal(retry.surname, "IONESCU");
+assert.equal(retry.ci_number, "123456");
+assert.equal(retry.ci_series, "XX");
