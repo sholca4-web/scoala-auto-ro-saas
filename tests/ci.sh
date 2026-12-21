@@ -14,3 +14,4 @@ npm run test:ui
 npm run test:design
 node tests/folio.mjs
 node tests/commercial.mjs
+node tests/scans.mjs

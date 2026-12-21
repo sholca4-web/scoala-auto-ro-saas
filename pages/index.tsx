@@ -1,3 +1,4 @@
+import { ScanLibrary } from "../lib/scans";
 import { Updates } from "../lib/Updates";
 import { available, vehicles, selection } from "../lib/categories";
 import { Groups } from "../lib/groups";
@@ -1155,7 +1156,7 @@ export default function Home() {
             </button>
             <i className="avatar">{initials(user.name)}</i>
           </div>
-          <div className="content">
+          <div className={p === 0 ? "content" : "content workspace"}>
             {role !== "owner" &&
               d.licenses[0]?.expires_at?.slice(0, 10) <= date(30) && (
                 <p role="alert">
@@ -1427,7 +1428,8 @@ export default function Home() {
                     )}
                 </header>
                 {staff && (
-                  <div className="ops">
+                  <div className="ops documentTools">
+                    {admin && write && <ScanLibrary d={d} save={save} />}
                     <button
                       onClick={() => showFolio({ ids: [""], blank: true })}
                     >
@@ -1463,7 +1465,7 @@ export default function Home() {
                 {table(
                   ["Elev", "Categorie", "Etapă", "Ore", "Dosar", "Acțiuni"],
                   visible.map((s) => [
-                    <div>
+                    <div className="person">
                       <label>
                         {staff && (
                           <input
@@ -1490,7 +1492,13 @@ export default function Home() {
                             }
                           />
                         )}
-                        {full(s)}
+                        <i className="monogram" aria-hidden="true">
+                          {initials(full(s))}
+                        </i>
+                        <span>
+                          <b>{full(s)}</b>
+                          {staff && s.phone && <small>{s.phone}</small>}
+                        </span>
                       </label>{" "}
                       {(staff || role === "instructor") && (
                         <button className="link" onClick={() => editDoc(s.id)}>
@@ -1500,15 +1508,45 @@ export default function Home() {
                       )}
                     </div>,
                     <b className="class-tag">{s.category}</b>,
-                    names[stages.indexOf(s.status)],
+                    <span className="stepName">
+                      {names[stages.indexOf(s.status)]}
+                    </span>,
                     progress(s),
-                    role === "instructor" ? (
-                      "—"
-                    ) : complete(d, s.id) ? (
-                      <span className="badge done">Complet</span>
-                    ) : (
-                      <span className="badge warn">Incomplet</span>
-                    ),
+                    role === "instructor"
+                      ? "—"
+                      : (() => {
+                          const absent = Object.keys(docs).filter(
+                            (k) =>
+                              !d.documents.some(
+                                (x) =>
+                                  x.student_id === s.id &&
+                                  x.kind === k &&
+                                  x.verified &&
+                                  (!x.expires_on || x.expires_on >= date()),
+                              ),
+                          );
+                          return (
+                            <div>
+                              <span
+                                className={
+                                  "badge " + (absent.length ? "warn" : "done")
+                                }
+                              >
+                                {absent.length ? "Incomplet" : "Complet"} ·{" "}
+                                {Object.keys(docs).length - absent.length}/
+                                {Object.keys(docs).length}
+                              </span>
+                              {p === 3 && absent.length > 0 && (
+                                <details className="missingDocs">
+                                  <summary>De completat</summary>
+                                  {absent.map((k) => (
+                                    <small key={k}>{docs[k]}</small>
+                                  ))}
+                                </details>
+                              )}
+                            </div>
+                          );
+                        })(),
                     <div className="actions">
                       {staff && write && (
                         <button onClick={() => pupil(s)}>Editează</button>
@@ -1571,7 +1609,7 @@ export default function Home() {
             )}
             {p === 4 && (
               <>
-                <section>
+                <section className="fleet">
                   <header>
                     <h2>Vehicule</h2>
                     <input
@@ -1588,6 +1626,7 @@ export default function Home() {
                       "Km",
                       "ITP",
                       "RCA",
+                      "Rovinietă",
                       "Consum l/100 km",
                       "",
                     ],
@@ -1603,11 +1642,47 @@ export default function Home() {
                           ? fills[fills.length - 1].km - fills[0].km
                           : 0;
                         return [
-                          v.plate,
-                          v.category,
-                          v.km,
-                          v.itp,
-                          v.rca,
+                          <div className="vehicle">
+                            <img
+                              src={
+                                "/apex/" + (vehicles[v.category] ?? 0) + ".webp"
+                              }
+                              alt=""
+                            />
+                            <b className="plate">{v.plate}</b>
+                            <small>
+                              {d.assignments
+                                .filter((x) => x.vehicle_id === v.id)
+                                .map((x) => teachers[x.instructor_id])
+                                .filter(Boolean)
+                                .join(", ") || "Fără instructor"}
+                            </small>
+                          </div>,
+                          <b className="class-tag">{v.category}</b>,
+                          Number(v.km).toLocaleString("ro-RO") + " km",
+                          ...[v.itp, v.rca, v.vignette].map((t) =>
+                            t ? (
+                              <span
+                                className={
+                                  "badge " +
+                                  (t < date()
+                                    ? "late_cancel"
+                                    : t <= date(30)
+                                      ? "warn"
+                                      : "done")
+                                }
+                              >
+                                {t < date()
+                                  ? "Expirat · "
+                                  : t <= date(30)
+                                    ? "Expiră · "
+                                    : ""}
+                                {t.slice(0, 10).split("-").reverse().join(".")}
+                              </span>
+                            ) : (
+                              "—"
+                            ),
+                          ),
                           km
                             ? (
                                 (100 *

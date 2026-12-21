@@ -1,3 +1,5 @@
+import { ScanLibrary } from "./scans";
+import { List, LayoutGrid } from "lucide-react";
 import { Usage, subscription, renew } from "./commerce";
 import { vehicles } from "./categories";
 import { Devices, useDevices } from "./Devices";
@@ -22,6 +24,7 @@ const plain = (v: any): string =>
       ? plain(v?.props?.children ?? "")
       : String(v ?? "");
 export function Grid({ head, rows }: { head: string[]; rows: any[][] }) {
+  const [cards, layout] = useState(head[0] === "Număr" && head.includes("ITP"));
   const [sort, order] = useState(-1),
     [dir, flip] = useState(1),
     [hidden, hide] = useState<number[]>([]),
@@ -41,43 +44,57 @@ export function Grid({ head, rows }: { head: string[]; rows: any[][] }) {
         );
   return (
     <>
-      {!!rows.length && (
-        <details className="gridtools">
-          <summary>
-            <SlidersHorizontal size={15} /> Filtre și coloane{" "}
-            {query && "• " + list.length}
-          </summary>
-          <input
-            placeholder="Filtrează tabelul"
-            value={query}
-            onChange={(e) => filter(e.target.value)}
-          />
-          {head.map(
-            (h, i) =>
-              h && (
-                <label key={i}>
-                  <input
-                    type="checkbox"
-                    checked={!hidden.includes(i)}
-                    disabled={
-                      !hidden.includes(i) &&
-                      hidden.length >= head.filter(Boolean).length - 1
-                    }
-                    onChange={() =>
-                      hide(
-                        hidden.includes(i)
-                          ? hidden.filter((x) => x !== i)
-                          : [...hidden, i],
-                      )
-                    }
-                  />
-                  {h}
-                </label>
-              ),
-          )}
-        </details>
-      )}
-      <div className="scroll">
+      <div className="gridBar">
+        {!!rows.length && (
+          <details className="gridtools">
+            <summary>
+              <SlidersHorizontal size={15} /> Filtre și coloane{" "}
+              {query && "• " + list.length}
+            </summary>
+            <input
+              placeholder="Filtrează tabelul"
+              value={query}
+              onChange={(e) => filter(e.target.value)}
+            />
+            {head.map(
+              (h, i) =>
+                h && (
+                  <label key={i}>
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(i)}
+                      disabled={
+                        !hidden.includes(i) &&
+                        hidden.length >= head.filter(Boolean).length - 1
+                      }
+                      onChange={() =>
+                        hide(
+                          hidden.includes(i)
+                            ? hidden.filter((x) => x !== i)
+                            : [...hidden, i],
+                        )
+                      }
+                    />
+                    {h}
+                  </label>
+                ),
+            )}
+          </details>
+        )}
+        {!!rows.length && (
+          <div className="views">
+            <button aria-pressed={!cards} onClick={() => layout(false)}>
+              <List />
+              Listă
+            </button>
+            <button aria-pressed={cards} onClick={() => layout(true)}>
+              <LayoutGrid />
+              Carduri
+            </button>
+          </div>
+        )}
+      </div>
+      <div className={cards ? "scroll asCards" : "scroll"}>
         <table>
           <thead>
             <tr>
@@ -526,6 +543,7 @@ export function Owner({
         <section>
           <div className="ops">
             <h3>Licențe</h3>
+            <ScanLibrary d={d} owner refresh={sync} />
             <select
               aria-label="Stare licență"
               value={filter}

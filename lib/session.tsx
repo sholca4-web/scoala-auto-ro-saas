@@ -158,7 +158,14 @@ export function useSession() {
       }
       await Promise.all(
         (u.role === "owner"
-          ? ["schools", "licenses", "receipts", "audit", "admin_invites"]
+          ? [
+              "schools",
+              "licenses",
+              "receipts",
+              "audit",
+              "admin_invites",
+              "templates",
+            ]
           : Object.keys(result)
         ).map(async (t) => {
           for (let i = 0; ; i += 1000) {
@@ -169,6 +176,7 @@ export function useSession() {
                   ? "school_id,status,max_vehicles,max_instructors,expires_at,grace_until,archived_status,plan_name,monthly_ron,cycle_months"
                   : "*",
               );
+            if (!u.school && t === "templates") q = q.like("kind", "scan-%");
             if (u.school) q = q.eq("school_id", u.school);
             const { data, error } = await q
               .order(

@@ -1,3 +1,4 @@
+import { scanned, fillScan } from "./scans";
 import { Dimensions } from "./dimensions";
 import { useState, useRef } from "react";
 import { Data, Row } from "./data";
@@ -1134,6 +1135,7 @@ export function Folio({
   edit?: (s: Row) => void;
   issue: (ids: string[]) => Promise<void>;
 }) {
+  const [models] = useState(() => scanned(d));
   const [type, setType] = useState<number>(
       config.type ?? (config.group ? 5 : 1),
     ),
@@ -1147,7 +1149,8 @@ export function Folio({
   const pages = useRef<HTMLDivElement>(null);
   const ids: string[] = config.ids,
     book = type === 3 || type === 4,
-    group = type >= 5;
+    group = type >= 5 && type < 1000;
+  const custom = models[type - 1000];
   const items = blank ? [""] : ids;
   const example = record(d, items[0], blank);
   const types = group ? [] : type === 4 ? [0, 1, 2, 3] : [type];
@@ -1238,6 +1241,15 @@ export function Folio({
                 {t}
               </option>
             ))}
+            {!config.group && models.length > 0 && (
+              <optgroup label="Modelele școlii">
+                {models.map((x, i) => (
+                  <option key={x.id} value={1000 + i}>
+                    {x.category} · {x.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           {(type === 0 || type === 1) &&
             [0, 1].map((side) => (
@@ -1407,6 +1419,16 @@ export function Folio({
                     );
               return (
                 <div key={id}>
+                  {custom?.pages.map((text: string, i: number) => (
+                    <div
+                      className="official scannedPage"
+                      key={i}
+                      contentEditable={editable ? "plaintext-only" : false}
+                      suppressContentEditableWarning
+                    >
+                      {fillScan(text, model)}
+                    </div>
+                  ))}
                   {types
                     .filter((n) => n < 3)
                     .flatMap(formSides)

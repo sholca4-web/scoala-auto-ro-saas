@@ -1,0 +1,477 @@
+.folio .scannedPage {
+  white-space: pre-wrap;
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+@media screen {
+  .workspace {
+    --accent: #ac3e08;
+    --tint: color-mix(in srgb, var(--paper) 60%, var(--bg));
+    --edge: color-mix(in srgb, var(--muted) 19%, transparent);
+    --wash: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  [data-mode="dark"] .workspace {
+    --accent: #ff985b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-mode="light"]) .workspace {
+      --accent: #ff985b;
+    }
+  }
+  .workspace :is(.ops, .actions) {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .workspace :is(.ops, .actions) button:not(.primary),
+  .workspace .scroll td > button,
+  .workspace .gridtools summary,
+  .workspace > .heading + button {
+    padding: 9px 12px;
+    border-radius: 11px;
+    color: var(--ink);
+    border: 1px solid var(--edge);
+    background: var(--tint);
+    font-size: 13px;
+    font-weight: 570;
+    min-height: 37px;
+  }
+  .workspace .ops button:disabled {
+    opacity: 0.62;
+  }
+  .workspace button:not(.primary):not(:disabled):hover,
+  .workspace .gridtools summary:hover {
+    color: var(--accent);
+    background: var(--wash);
+    border-color: var(--accent);
+  }
+  .workspace :is(input, select, textarea) {
+    border: 1px solid var(--edge);
+    border-radius: 11px;
+    background: var(--tint);
+    color: var(--ink);
+    min-height: 42px;
+  }
+  .workspace input::placeholder {
+    color: var(--muted);
+  }
+  .workspace input[type="checkbox"] {
+    min-height: 0;
+    accent-color: #ff772f;
+    cursor: pointer;
+  }
+  .workspace .heading {
+    margin-bottom: 18px;
+  }
+  .workspace > .heading + button {
+    margin: 0 0 12px;
+  }
+  .workspace .content,
+  .workspace section {
+    min-width: 0;
+  }
+  .workspace section > header {
+    gap: 10px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .workspace section > header h2 {
+    margin-right: auto;
+  }
+  .workspace section > header .primary {
+    margin-left: auto;
+  }
+  .workspace .roster header > input {
+    flex: 1;
+    min-width: 170px;
+    max-width: 420px;
+  }
+  .workspace .documentTools {
+    border-bottom: 1px solid var(--edge);
+    padding-bottom: 16px;
+    margin-bottom: 12px;
+  }
+  .workspace .resultcount {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0;
+  }
+  .gridBar,
+  .views,
+  .views button,
+  .scanbox header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gridBar {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin: 0 0 10px;
+  }
+  .gridBar .gridtools {
+    margin: 0;
+    min-width: 0;
+  }
+  .gridBar .gridtools[open] {
+    width: 100%;
+  }
+  .views {
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    padding: 3px;
+    border-radius: 13px;
+    margin-left: auto;
+  }
+  .views button {
+    padding: 7px 10px;
+    font-size: 12px;
+    min-height: 31px;
+    color: var(--muted);
+  }
+  .views svg {
+    width: 16px;
+    height: 16px;
+  }
+  .views button[aria-pressed="true"],
+  .workspace .scanbox button[aria-pressed="true"] {
+    background: var(--paper);
+    color: var(--accent);
+    box-shadow: 0 1px 5px #0001;
+  }
+  .workspace .scroll {
+    border-radius: 14px;
+  }
+  .workspace .scroll th {
+    padding: 13px 15px;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .workspace .scroll td {
+    font-size: 14px;
+    border-color: var(--edge);
+  }
+  .workspace .scroll tr:has(input:checked),
+  .workspace .scroll tbody tr:hover {
+    background: var(--wash);
+  }
+  .workspace .scroll .badge {
+    font-size: 12px;
+    white-space: nowrap;
+    letter-spacing: 0;
+    padding: 6px 10px;
+    border-radius: 20px;
+  }
+  .workspace .badge.done {
+    color: #08724d;
+    background: #d8f6e8;
+  }
+  .workspace .badge.warn {
+    color: #8f4b00;
+    background: #ffedc8;
+  }
+  .workspace .badge.late_cancel {
+    color: #972d28;
+    background: #ffdddc;
+  }
+  .workspace .class-tag {
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+    min-width: 34px;
+    text-align: center;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .workspace .person label {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    cursor: pointer;
+    margin: 0;
+  }
+  .person label b {
+    font-size: 15px;
+    letter-spacing: -0.25px;
+  }
+  .person label small,
+  .vehicle small,
+  .missingDocs small {
+    display: block;
+    color: var(--muted);
+    font-weight: 450;
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .person .monogram {
+    background: var(--soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    min-width: 37px;
+    height: 37px;
+    font-size: 13px;
+    font-style: normal;
+    border-radius: 50%;
+    font-weight: 700;
+  }
+  tr:nth-child(3n + 2) .monogram {
+    background: #d9f4ed;
+    color: #136752;
+  }
+  tr:nth-child(3n + 3) .monogram {
+    background: #dcecff;
+    color: #26528a;
+  }
+  .workspace .roster .person .link {
+    margin: 3px 0 0 26px;
+    color: var(--accent);
+    font-size: 13px;
+  }
+  .workspace .progress {
+    font-size: 13px;
+  }
+  .workspace progress {
+    width: 110px;
+  }
+  .workspace progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #ff7125, #ffac58);
+  }
+  .missingDocs {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .missingDocs summary {
+    cursor: pointer;
+  }
+  .vehicle img {
+    display: none;
+  }
+  .plate {
+    display: inline-block;
+    background: #fafafa;
+    color: #12141a;
+    font-size: 16px;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 5px;
+    border: 1px solid #bbb;
+    box-shadow: inset 0 0 0 1px white;
+    white-space: nowrap;
+  }
+  .plate:before {
+    content: "RO";
+    background: #244397;
+    color: white;
+    font-size: 9px;
+    margin: 0 9px 0 -7px;
+    padding: 8px 3px 4px;
+    border-radius: 3px 0 0 3px;
+  }
+  .workspace .scroll.asCards table {
+    display: block;
+    white-space: normal;
+    width: 100%;
+  }
+  .asCards thead {
+    display: none;
+  }
+  .workspace .asCards tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 304px), 1fr));
+    gap: 16px;
+    width: 100%;
+  }
+  .workspace .asCards tbody tr {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--edge);
+    background: var(--tint);
+    border-radius: 18px;
+    padding: 16px;
+    overflow: hidden;
+  }
+  .workspace .asCards tr:hover {
+    border-color: var(--accent);
+  }
+  .workspace .asCards td {
+    display: flex;
+    align-items: center;
+    text-align: right;
+    justify-content: space-between;
+    gap: 10px;
+    border: none;
+    padding: 7px 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+  .workspace .asCards td:first-child {
+    text-align: left;
+    padding: 0 0 13px;
+    border-bottom: 1px solid var(--edge);
+    font-weight: 650;
+    margin-bottom: 6px;
+  }
+  .workspace
+    .asCards
+    td:not(:first-child):not(:has(.actions)):not([data-label=""]):before {
+    content: attr(data-label);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .workspace .asCards td:last-child {
+    margin-top: auto;
+  }
+  .workspace .asCards td:has(.actions):before {
+    display: none;
+  }
+  .workspace .asCards td .actions {
+    width: 100%;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+  .workspace .asCards td .actions button,
+  .workspace .asCards td > button {
+    flex: 1;
+  }
+  .asCards .vehicle {
+    width: 100%;
+  }
+  .asCards .vehicle img {
+    display: block;
+    width: calc(100% + 32px);
+    max-width: none;
+    height: 152px;
+    object-fit: cover;
+    margin: -16px -16px 15px;
+  }
+  .workspace .scanlib {
+    display: contents;
+  }
+  .workspace .scanbox {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: block;
+    padding: 18px;
+    background: var(--bg);
+    border-radius: 16px;
+    border: 1px solid var(--edge);
+  }
+  .scanbox header {
+    justify-content: space-between;
+  }
+  .scanbox fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    margin: 0;
+  }
+  .scanbox fieldset > :not(label) {
+    grid-column: 1/-1;
+  }
+  .scanbox label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .workspace .scanbox :is(select, input) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .scanbox .ops label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 1px dashed var(--accent);
+    border-radius: 12px;
+    background: var(--wash);
+    padding: 14px;
+    cursor: pointer;
+  }
+  .scanbox .ops label:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .scanbox .ops input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    height: 100%;
+  }
+  .scanwork {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .scanwork img,
+  .scanwork textarea {
+    flex: 1 1 270px;
+    min-width: 0;
+    width: 100%;
+    max-height: 440px;
+    object-fit: contain;
+  }
+  .scanwork textarea {
+    font:
+      16px/1.55 Georgia,
+      serif;
+    padding: 14px;
+    min-height: 320px !important;
+  }
+  .scanbox p {
+    color: var(--muted);
+    line-height: 1.55;
+    margin: 5px 0;
+  }
+  @media (min-width: 761px) {
+    .workspace .scroll:not(.asCards) td {
+      padding: 14px 15px;
+    }
+    .workspace .scroll td .actions {
+      flex-wrap: nowrap;
+    }
+  }
+  @media (max-width: 760px) {
+    .workspace .scroll tr {
+      background: var(--tint);
+      border-radius: 15px;
+      padding: 14px;
+      border: 1px solid var(--edge);
+    }
+    .workspace .scroll td {
+      white-space: normal;
+    }
+    .workspace .roster td:first-child > .person {
+      display: block;
+    }
+    .workspace .scanbox fieldset {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .workspace .views {
+      display: none;
+    }
+    .workspace .gridBar {
+      margin: 10px 0;
+    }
+    .workspace .scanbox {
+      padding: 12px;
+    }
+    .workspace .roster header .primary {
+      width: 100%;
+    }
+    .workspace .documentTools > button {
+      flex-grow: 1;
+    }
+  }
+}

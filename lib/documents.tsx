@@ -1,3 +1,4 @@
+import { scanned } from "./scans";
 import { DuplexPrint } from "./folio";
 import { pageImage } from "./import-page";
 import { useEffect, useRef, useState } from "react";
@@ -620,6 +621,13 @@ export function Editor({
             disabled={busy}
             onChange={(e) => {
               const next = +e.target.value;
+              if (next >= 1000) {
+                if (allow()) {
+                  close();
+                  forms(next);
+                }
+                return;
+              }
               if (next === 0 || next === 12) {
                 if (allow()) {
                   close();
@@ -634,6 +642,15 @@ export function Editor({
                 Fișa de școlarizare + certificat • 2 pagini
               </option>
             </optgroup>
+            {scanned(d).length > 0 && (
+              <optgroup label="Modelele școlii">
+                {scanned(d).map((x, i) => (
+                  <option key={x.id} value={1000 + i}>
+                    {x.category} · {x.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             <optgroup label="Alte documente">
               {papers.map((t, i) =>
                 i === 0 || i === 12 ? null : (
