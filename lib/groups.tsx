@@ -12,11 +12,14 @@ export const subjects = [
   "Controlul și întreținerea autovehiculului",
 ];
 export const groupPapers = [
-  "Tabel nominal",
+  "Tabel nominal · simplu",
   "Catalog de prezență",
   "Orar de pregătire teoretică",
   "Tabel ARR • pentru verificare",
   "Situația dosarelor",
+  "Catalog · discipline și evaluare finală",
+  "Tabel nominal · contracte și permise",
+  "Componență grupă",
 ];
 export function Groups({
   d,

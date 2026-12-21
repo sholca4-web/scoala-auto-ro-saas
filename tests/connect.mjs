@@ -18,6 +18,15 @@ try {
   await ctx.route("https://**/*", (route) =>
     route.fulfill({ contentType: "text/html", body: "<h1>Test local</h1>" }),
   );
+  if (
+    !ctx
+      .serviceWorkers()
+      .some((w) => w.url().startsWith("chrome-extension://" + id + "/"))
+  )
+    await ctx.waitForEvent("serviceworker", {
+      predicate: (w) => w.url().startsWith("chrome-extension://" + id + "/"),
+      timeout: 10000,
+    });
   await p.goto(origin);
   const send = (m) =>
     p.evaluate(([id, msg]) => chrome.runtime.sendMessage(id, msg), [id, m]);
@@ -47,9 +56,20 @@ try {
   }
   await p.goto("https://example.org");
   assert.equal(
-    await p.evaluate(() => !!window.chrome?.runtime?.sendMessage),
+    await p.evaluate(async (id) => {
+      try {
+        return !!(
+          await window.chrome?.runtime?.sendMessage?.(id, { type: "hello" })
+        )?.installation;
+      } catch {
+        return false;
+      }
+    }, id),
     false,
   );
+} catch (e) {
+  console.error("::error::" + String(e).slice(0, 500).replace(/\n/g, " "));
+  throw e;
 } finally {
   await ctx.close();
 }

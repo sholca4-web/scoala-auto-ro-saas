@@ -15,6 +15,7 @@ try {
     return r.fulfill({ path: "arr-extension/dist/" + file });
   });
   await page.addInitScript(() => {
+    window.chrome ??= {};
     window.chrome.runtime = {
       id: "test",
       onMessage: {

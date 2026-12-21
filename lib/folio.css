@@ -424,3 +424,85 @@
     display: none !important;
   }
 }
+.folio .official.groupCatalog {
+  width: 296.6mm;
+  height: 209.6mm;
+  padding: 13mm 16mm 12mm;
+  page: booklet;
+  position: relative;
+  font:
+    11pt/1.45 "Times New Roman",
+    serif;
+}
+.catalogHead,
+.catalogEnd {
+  display: grid;
+  grid-template-columns: 61% 39%;
+  position: relative;
+}
+.folio .catalogHead strong {
+  position: absolute;
+  left: 40%;
+  bottom: 4mm;
+  font-size: 18pt;
+}
+.folio .groupCatalog table {
+  font:
+    10.4pt/1.12 "Times New Roman",
+    serif;
+  margin: 1mm 0;
+}
+.folio .groupCatalog colgroup[data-adjust] + colgroup {
+  display: none;
+}
+.folio .groupCatalog tbody td {
+  height: 5.7mm;
+  font-size: 8.5pt;
+}
+.folio .groupCatalog tbody tr:first-child td {
+  border-top: 1.5px solid black;
+}
+.folio .groupCatalog .catalogName {
+  text-align: left;
+}
+.catalogName div {
+  min-height: 9mm;
+  font-size: 9pt;
+}
+.catalogEnd {
+  font-size: 9pt;
+  line-height: 1.28;
+}
+.folio .catalogEnd p {
+  margin: 4mm 0;
+  font:
+    9pt "Times New Roman",
+    serif;
+  color: black;
+}
+.catalogNumber {
+  position: absolute;
+  bottom: 7mm;
+  left: 16mm;
+  font-size: 8pt;
+}
+.folio .groupCatalog table.nominal {
+  font-size: 9pt;
+  margin-top: 3mm;
+}
+.folio .groupCatalog table.nominal td {
+  height: 6mm;
+}
+.folio .groupCatalog table.nominal td:nth-child(2) {
+  text-align: left;
+}
+.nomSign {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12mm;
+  margin-top: 7mm;
+  font-size: 10pt;
+}
+.nomSign center {
+  min-height: 12mm;
+}

@@ -151,7 +151,7 @@ try {
   );
   await click("← Înapoi");
   await click("Documente și tipărire");
-  for (const i of [5, 6, 7, 8, 9]) {
+  for (const i of [5, 6, 7, 8, 9, 10, 11, 12]) {
     await pick(i);
     await check(i);
   }

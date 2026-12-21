@@ -16,6 +16,8 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
   test:
+    outputs:
+      simulator: ${{ steps.simulator.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -29,6 +31,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
       - run: bash tests/ci.sh
+      - name: Verifică extensia înainte de distribuire
+        id: simulator
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node tests/connect.mjs
   production:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'sholca4-web/scoala-auto-ro-saas'
@@ -49,11 +56,16 @@ jobs:
       - run: npm ci --prefix .github/deploy --ignore-scripts --no-audit --no-fund
       - name: Compilare pentru Supabase
         env:
+          NEXT_PUBLIC_ARR_RELEASE: ${{ needs.test.outputs.simulator }}
           NEXT_PUBLIC_SUPABASE_URL: https://konlpagykgyxnqemqscx.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.AUTOPILOT_PUBLIC_KEY }}
         run: |
           [[ "$NEXT_PUBLIC_SUPABASE_ANON_KEY" == sb_publishable_* ]]
           npm run build
+          if [[ "$NEXT_PUBLIC_ARR_RELEASE" != success ]]; then
+            rm -f out/AutoPilot-ARR-Connect.zip
+            echo "::warning::Extensia nu a trecut verificarea. Distribuirea ei este oprită."
+          fi
           grep -Fql "$NEXT_PUBLIC_SUPABASE_URL" out/_next/static/chunks/pages/index-*.js
           grep -Fql "$NEXT_PUBLIC_SUPABASE_ANON_KEY" out/_next/static/chunks/pages/index-*.js
           test -s out/sw.js && test -s out/_headers

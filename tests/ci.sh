@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+trap 'echo "::error::Pas eșuat la linia $LINENO din tests/ci.sh"' ERR
 export NEXT_TELEMETRY_DISABLED=1
 node tests/plan.mjs
 node tests/recovery.mjs
@@ -8,7 +9,6 @@ node tests/run.mjs tests/storage.sql db/[0-9]*.sql supabase/migrations/*.sql tes
 export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_ANON_KEY=''
 npm run build
 node tests/arr-adapter.mjs
-if [[ -z "${CHROMIUM_PATH:-}" ]]; then node tests/connect.mjs; fi
 node_modules/.bin/serve out -l 3000 --no-clipboard &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -17,5 +17,6 @@ npm run test:ui
 node tests/folder.mjs
 npm run test:design
 node tests/folio.mjs
+node tests/catalog.mjs
 node tests/commercial.mjs
 node tests/scans.mjs

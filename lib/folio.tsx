@@ -1034,6 +1034,377 @@ export function spreads(count: number) {
     [2 + i * 2, count - 1 - i * 2],
   ]);
 }
+function Catalog({
+  d,
+  ids,
+  g,
+  blank,
+  editable,
+  nominal,
+  roster,
+}: {
+  roster: boolean;
+  nominal: boolean;
+  d: Data;
+  ids: string[];
+  g: Row;
+  blank: boolean;
+  editable: boolean;
+}) {
+  const school = blank ? {} : d.schools[0] || {},
+    b = school.paperwork || {};
+  const now = useRef(new Date()).current;
+  const time = { timeZone: "Europe/Bucharest" };
+  const list = blank
+    ? range(Math.max(ids.length, 7)).map(() => "")
+    : ids.length
+      ? ids
+      : [""];
+  const pages: string[][] = [];
+  if (nominal) {
+    for (let i = 0; i < list.length; i += 11) pages.push(list.slice(i, i + 11));
+  } else {
+    pages.push(list.slice(0, 5));
+    for (let i = 5; i < list.length; i += 6) pages.push(list.slice(i, i + 6));
+    // Reserve room on the final sheet for the notes and signatures.
+    if (pages.length === 1) pages.push([]);
+    if (pages.at(-1)!.length > 5) pages.push(pages.at(-1)!.splice(5));
+  }
+  return (
+    <>
+      {pages.map((part, index) => (
+        <div
+          key={index}
+          className="official groupCatalog"
+          contentEditable={editable ? "plaintext-only" : false}
+          suppressContentEditableWarning
+        >
+          {(!index || nominal) && (
+            <>
+              <div className="catalogHead">
+                {nominal ? (
+                  <>
+                    <div>
+                      <b>
+                        Școala de conducători auto {school.name}
+                        <br />
+                        Autorizație A.R.R. seria și nr.{" "}
+                        {school.arr_number || "............"} din{" "}
+                        {dt(b.arrDate) || "............"}
+                        <br />
+                        Nr. înreg. ..................... din
+                        .................................
+                      </b>
+                    </div>
+                    <div>
+                      {roster ? (
+                        <>
+                          <br />
+                          <br />
+                        </>
+                      ) : (
+                        <>
+                          {" "}
+                          Agenția A.R.R.
+                          .............................................................
+                          <br />
+                          Nr. înreg. ......................... data
+                          ...................................
+                        </>
+                      )}{" "}
+                      <center>
+                        Listare　{now.toLocaleDateString("ro-RO", time)}
+                        <br />
+                        {now.toLocaleTimeString("ro-RO", {
+                          ...time,
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </center>
+                    </div>
+                    <strong style={{ left: "36%", bottom: 0 }}>
+                      {roster ? "COMPONENȚĂ GRUPĂ" : "TABEL NOMINAL"}
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <b>
+                        {school.name ||
+                          "................................................"}
+                        <br />
+                        Școala de conducători auto {school.name}
+                        <br />
+                        Autorizație A.R.R. seria și nr.{" "}
+                        {school.arr_number || "............"} din{" "}
+                        {dt(b.arrDate) || "............"}
+                      </b>
+                      <br />
+                      Listare　{now.toLocaleDateString("ro-RO", time)}　
+                      {now.toLocaleTimeString("ro-RO", {
+                        ...time,
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </div>
+                    <div>
+                      Agenția A.R.R.
+                      .............................................................
+                      <br />
+                      Nr. înreg. ........................ data
+                      ....................................
+                      <center>
+                        Director,
+                        <br />
+                        {b.director ||
+                          "........................................"}
+                        <br />
+                        Semnătura ........................................　L.S.
+                      </center>
+                    </div>
+                    <strong>CATALOG</strong>
+                  </>
+                )}
+              </div>
+              {nominal && !roster && (
+                <center>
+                  <b>
+                    cu persoanele cu care s-au încheiat contracte de școlarizare
+                    și sunt cuprinse în
+                  </b>
+                </center>
+              )}
+              <b>
+                Grupa nr. {line(g.name, 34)} data începerii pregătirii{" "}
+                {line(dt(g.starts), 25)} data finalizării pregătirii{" "}
+                {line(dt(g.ends), 25)}
+                <br />
+                {!roster && (
+                  <>
+                    Seria nr. {line(g.series, 36)} data începerii pregătirii{" "}
+                    {line(dt(g.series_start || g.starts), 25)} data finalizării
+                    pregătirii {line(dt(g.series_end || g.ends), 25)}
+                    <br />
+                  </>
+                )}
+                Categoria/subcategoria pentru care se efectuează pregătirea{" "}
+                {line(g.category, 57)}
+              </b>
+            </>
+          )}
+          {nominal ? (
+            <>
+              <table
+                data-grid={roster ? "componenta-grupa" : "nominal-contracte"}
+                className="nominal"
+              >
+                <colgroup>
+                  {[4, 27, 12, 13, 16, 12, 6, 10].map((w, i) => (
+                    <col key={i} style={{ width: w + "%" }} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr>
+                    {[
+                      "Nr. crt.",
+                      "Numele și prenumele",
+                      "CNP",
+                      "Nr. din Registrul de evidență al cursanților",
+                      "Contract nr. / data",
+                    ].map((t) => (
+                      <th key={t} rowSpan={2}>
+                        {t}
+                      </th>
+                    ))}
+                    <th colSpan={2}>Posesor permis</th>
+                    <th rowSpan={2}>Obs.</th>
+                  </tr>
+                  <tr>
+                    <th>Da (categorii)</th>
+                    <th>Nu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {part.map((id, i) => {
+                    const { name, c, a, num } = record(d, id, blank || !id);
+                    const no =
+                      a.license === "Nu am posedat" || a.license === "Anulat";
+                    return (
+                      <tr key={id || i}>
+                        {cells([
+                          index * 11 + i + 1,
+                          name,
+                          c.cnp,
+                          a.ren,
+                          [num, dt(a.contractDate)].filter(Boolean).join(" / "),
+                          no ? "" : a.prior,
+                          no ? "X" : "",
+                          "",
+                        ])}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="nomSign">
+                {[
+                  [
+                    "Persoana care conduce și organizează activitatea școlii de conducători auto",
+                    b.manager,
+                  ],
+                  ["Director", b.director],
+                ].map(([label, person]) => (
+                  <div key={label}>
+                    <center>
+                      <b>{label}</b>
+                    </center>
+                    Numele și prenumele {line(person, 66)}
+                    <br />
+                    <br />
+                    Semnătura
+                    ...........................................................　L.S.
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <table data-grid="catalog-evaluare">
+                <colgroup>
+                  {[4, 20, 8, 8, 8, 8, 11, 5, 9, 9, 10].map((w, i) => (
+                    <col key={i} style={{ width: w + "%" }} />
+                  ))}
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th rowSpan={3}>
+                      Nr.
+                      <br />
+                      crt.
+                    </th>
+                    <th rowSpan={3}>
+                      Numele și prenumele cursantului
+                      <br />
+                      C.N.P.
+                      <br />
+                      ............................
+                      <br />
+                      Nr. din registrul de evidență al cursanților
+                      <br />
+                      ............................
+                    </th>
+                    <th colSpan={5}>Discipline teoretice</th>
+                    <th colSpan={4}>Evaluare finală</th>
+                  </tr>
+                  <tr>
+                    {subjects.map((s, i) => (
+                      <th key={i} rowSpan={2}>
+                        {i === 2 ? "Conducere preventivă" : s}
+                      </th>
+                    ))}
+                    <th colSpan={2}>Test</th>
+                    <th colSpan={2}>Pregătire practică</th>
+                  </tr>
+                  <tr>
+                    <th>Nr. pct.</th>
+                    <th>
+                      Calificativ
+                      <br />
+                      (Admis/Respins)
+                    </th>
+                    <th>
+                      Calificativ final <sup>(1)</sup>
+                    </th>
+                    <th>Semnătură instructor</th>
+                  </tr>
+                </thead>
+                {part.map((id, i) => {
+                  const { name, c, a } = record(d, id, blank || !id);
+                  return (
+                    <tbody key={id || i}>
+                      {[2, 3, 4].map((n) => (
+                        <tr key={n}>
+                          {n === 2 && (
+                            <>
+                              <td rowSpan={3}>
+                                {index ? 5 + (index - 1) * 6 + i + 1 : i + 1}
+                              </td>
+                              <td rowSpan={3} className="catalogName">
+                                <div>{name}</div>CNP{" "}
+                                {c.cnp || "......................"}　Nr.{" "}
+                                {a.ren || "..........."}
+                              </td>
+                            </>
+                          )}
+                          <td style={{ textAlign: "left" }}>
+                            <sup>({n})</sup>
+                          </td>
+                          {cells(["", "", "", ""])}
+                          {n === 2 && (
+                            <>
+                              <td rowSpan={3}>{a.points}</td>
+                              <td rowSpan={3}></td>
+                              <td rowSpan={3}></td>
+                              <td rowSpan={3}></td>
+                            </>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  );
+                })}
+              </table>
+              {index === pages.length - 1 && (
+                <div className="catalogEnd">
+                  <div>
+                    (1) Se completează de către instructorul de conducere auto
+                    cu „nesatisfăcător”, „satisfăcător”, „bine”, „foarte bine”.
+                    <br />
+                    (2) Se înscriu de către titularul disciplinei absențele
+                    înregistrate de cursant.
+                    <br />
+                    (3) Se înscrie de către titularul disciplinei situația
+                    recuperării absențelor.
+                    <br />
+                    (4) Se înscriu de către titularul disciplinei rezultatele
+                    obținute de cursant la testele intermediare.
+                    <center>
+                      <br />
+                      <b>
+                        Persoana care conduce și organizează activitatea
+                        <br />
+                        școlii de conducători auto
+                      </b>
+                      <br />
+                      {b.manager || "........................................"}
+                      <br />
+                      Semnătura ........................................
+                    </center>
+                  </div>
+                  <div>
+                    <center>
+                      <b>Comisia de testare</b>
+                    </center>
+                    {[1, 2, 3].map((i) => (
+                      <p key={i}>
+                        {i}. Numele și prenumele ...............................
+                        semnătura ...................
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          <span className="catalogNumber">
+            Pagina {index + 1} din {pages.length}
+          </span>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function GroupPage({
   d,
   g,
@@ -1383,94 +1754,106 @@ export function Folio({
         className="folioPages"
         key={[revision, type, mode, recording, blank].join("-")}
       >
-        {group
-          ? range(
-              type === 7
-                ? 1
-                : Math.max(1, Math.ceil((blank ? 30 : ids.length) / limit)),
-            ).map((i) => (
-              <div
-                key={i}
-                className="official"
-                contentEditable={editable ? "plaintext-only" : false}
-                suppressContentEditableWarning
-              >
-                <GroupPage
-                  d={d}
-                  g={blank ? {} : config.group}
-                  ids={ids.slice(i * limit, (i + 1) * limit)}
-                  offset={i * limit}
-                  limit={limit}
-                  n={type - 5}
-                  blank={blank}
-                />
-              </div>
-            ))
-          : items.map((id) => {
-              const model = record(d, id, blank);
-              const sheets = book ? booklet(d, model, recording) : [];
-              const order =
-                mode === "read"
-                  ? range(sheets.length).map((i) => [i + 1])
-                  : spreads(sheets.length).filter((_, i) =>
-                      mode.startsWith("side")
-                        ? mode === "side" + i
-                        : mode === "long" ||
-                          mode === "both" ||
-                          i % 2 === (mode === "back" ? 1 : 0),
-                    );
-              return (
-                <div key={id}>
-                  {custom?.pages.map((text: string, i: number) => (
+        {type === 10 || type === 11 || type === 12 ? (
+          <Catalog
+            nominal={type !== 10}
+            roster={type === 12}
+            d={d}
+            ids={ids}
+            g={blank ? {} : config.group}
+            blank={blank}
+            editable={editable}
+          />
+        ) : group ? (
+          range(
+            type === 7
+              ? 1
+              : Math.max(1, Math.ceil((blank ? 30 : ids.length) / limit)),
+          ).map((i) => (
+            <div
+              key={i}
+              className="official"
+              contentEditable={editable ? "plaintext-only" : false}
+              suppressContentEditableWarning
+            >
+              <GroupPage
+                d={d}
+                g={blank ? {} : config.group}
+                ids={ids.slice(i * limit, (i + 1) * limit)}
+                offset={i * limit}
+                limit={limit}
+                n={type - 5}
+                blank={blank}
+              />
+            </div>
+          ))
+        ) : (
+          items.map((id) => {
+            const model = record(d, id, blank);
+            const sheets = book ? booklet(d, model, recording) : [];
+            const order =
+              mode === "read"
+                ? range(sheets.length).map((i) => [i + 1])
+                : spreads(sheets.length).filter((_, i) =>
+                    mode.startsWith("side")
+                      ? mode === "side" + i
+                      : mode === "long" ||
+                        mode === "both" ||
+                        i % 2 === (mode === "back" ? 1 : 0),
+                  );
+            return (
+              <div key={id}>
+                {custom?.pages.map((text: string, i: number) => (
+                  <div
+                    className="official scannedPage"
+                    key={i}
+                    contentEditable={editable ? "plaintext-only" : false}
+                    suppressContentEditableWarning
+                  >
+                    <Paper text={fillScan(text, model)} />
+                  </div>
+                ))}
+                {types
+                  .filter((n) => n < 3)
+                  .flatMap(formSides)
+                  .map((n) => (
                     <div
-                      className="official scannedPage"
-                      key={i}
+                      className="official"
+                      key={n}
                       contentEditable={editable ? "plaintext-only" : false}
                       suppressContentEditableWarning
                     >
-                      <Paper text={fillScan(text, model)} />
+                      <FormPage m={model} n={n} />
                     </div>
                   ))}
-                  {types
-                    .filter((n) => n < 3)
-                    .flatMap(formSides)
-                    .map((n) => (
+                {order.map((pair) => (
+                  <div
+                    key={pair.join()}
+                    data-pages={pair.join("-")}
+                    data-rotate={
+                      mode === "long" &&
+                      pair[0] % 2 === 0 &&
+                      pair[1] % 2 === 1 &&
+                      pair[0] < pair[1]
+                    }
+                    className={pair.length === 2 ? "spread" : "single"}
+                  >
+                    {pair.map((i) => (
                       <div
-                        className="official"
-                        key={n}
+                        key={i}
+                        className="leaf"
                         contentEditable={editable ? "plaintext-only" : false}
                         suppressContentEditableWarning
                       >
-                        <FormPage m={model} n={n} />
+                        {sheets[i - 1]}
                       </div>
                     ))}
-                  {order.map((pair) => (
-                    <div
-                      key={pair.join()}
-                      data-pages={pair.join("-")}
-                      data-rotate={
-                        mode === "long" &&
-                        pair[0] % 2 === 0 &&
-                        pair[1] % 2 === 1 &&
-                        pair[0] < pair[1]
-                      }
-                      className={pair.length === 2 ? "spread" : "single"}
-                    >
-                      {pair.map((i) => (
-                        <div
-                          key={i}
-                          className="leaf"
-                          contentEditable={editable ? "plaintext-only" : false}
-                          suppressContentEditableWarning
-                        >
-                          {sheets[i - 1]}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              );
-            })}
+                  </div>
+                ))}
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

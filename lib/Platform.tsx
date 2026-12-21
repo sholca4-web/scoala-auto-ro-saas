@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { db } from "./session";
 import { Data, Row, date } from "./data";
 import { MessagesSquare, Mic, X } from "lucide-react";
+const release =
+  process.env.NEXT_PUBLIC_ARR_RELEASE === undefined ||
+  process.env.NEXT_PUBLIC_ARR_RELEASE === "success";
 const options: Record<string, string> = {
-  arr_connect: "ARR Connect · simulator",
+  ...(release ? { arr_connect: "ARR Connect · simulator" } : {}),
   assistant: "Asistent local",
   voice: "Dictare vocală",
   scanner: "Scanare modele",
@@ -218,7 +221,7 @@ export function Hub({
     ...(!owner && flags.assistant !== false ? ["Asistent"] : []),
     "Anunțuri",
     ...(admin || owner ? ["Suport"] : []),
-    ...(admin ? ["Recuperare", "ARR Connect"] : []),
+    ...(admin ? ["Recuperare", ...(release ? ["ARR Connect"] : [])] : []),
     ...(owner ? ["Funcții", "Erori", "Scadențe"] : []),
   ];
   const current = tabs.includes(tab) ? tab : tabs[0];
@@ -366,7 +369,9 @@ export function Hub({
           ))}
         </nav>
         {msg && <p role="status">{msg}</p>}
-        {admin && <ArrConnect school={s} visible={current === "ARR Connect"} />}
+        {admin && release && (
+          <ArrConnect school={s} visible={current === "ARR Connect"} />
+        )}
         <fieldset disabled={busy}>
           {current === "Asistent" && (
             <>

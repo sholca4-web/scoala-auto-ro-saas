@@ -137,6 +137,23 @@ export function parseCI(raw: string) {
     put("ci_series", serial[1]);
     put("ci_number", serial[2]);
   }
+  const machine = t
+    .replace(/ /g, "")
+    .match(/(?:^|\n)([A-Z]{2})(\d{6})<\dR[O0]U(\d{6})\d([MF])(\d{6})\d/);
+  if (machine) {
+    out.ci_series ||= machine[1];
+    out.ci_number ||= machine[2];
+    out.sex ||= machine[4];
+    const expiry = machine[5];
+    put(
+      "expires_on",
+      iso(
+        2000 + Number(expiry.slice(0, 2)),
+        Number(expiry.slice(2, 4)),
+        Number(expiry.slice(4)),
+      ),
+    );
+  }
   const dateText = t
     .replace(/[–—−]/g, "-")
     .replace(
@@ -229,8 +246,11 @@ export function parseCI(raw: string) {
   }
   const end =
     /\b(?:ELIBERAT|EMIS|DELIVR|ISSUED|VALID|VALABIL|SPCLEP|SPCEP|IDROU|CNP|EXPIR)|\d{2}[./-]\d{2}[./-]\d{2}/;
-  let addr = area(home, end);
-  if (!addr) {
+  let addr = area(home, end).replace(
+    /^(?:DOMICILE|ADDRESS|ADRES[AĂ]|[\s/:|.-])+/,
+    "",
+  );
+  if (!addr || (!street.test(addr) && lines.some((l) => street.test(l)))) {
     const i = lines.findIndex((l) => street.test(l));
     if (i >= 0)
       addr = clean(
@@ -289,6 +309,64 @@ export function parseCI(raw: string) {
     put(k, address.match(new RegExp("\\b" + tag + "[. ]+([A-Z0-9-]+)"))?.[1]);
   return out;
 }
+// Re-run OCR on an enlarged, locally normalised crop when the first pass misses data.
+export async function readRegions(
+  w: Worker,
+  canvas: HTMLCanvasElement,
+  detected: Values,
+) {
+  const { PSM } = await import("tesseract.js");
+  const crop = document.createElement("canvas");
+  const ctx = crop.getContext("2d")!;
+  const horizontal = canvas.width > canvas.height * 1.25;
+  const left = horizontal ? Math.floor(canvas.width * 0.265) : 0;
+  const top = horizontal ? Math.floor(canvas.height * 0.09) : 0;
+  const width = canvas.width - left,
+    height = Math.floor(canvas.height * (horizontal ? 0.71 : 1));
+  const scale = Math.min(2.5, 1950 / Math.max(width, height));
+  crop.width = Math.round(width * scale);
+  crop.height = Math.round(height * scale);
+  ctx.drawImage(
+    canvas,
+    left,
+    top,
+    width,
+    height,
+    0,
+    0,
+    crop.width,
+    crop.height,
+  );
+  const pixels = ctx.getImageData(0, 0, crop.width, crop.height),
+    data = pixels.data;
+  const gray = new Uint8Array(data.length / 4);
+  for (let i = 0; i < gray.length; i++)
+    gray[i] = (data[i * 4] + data[i * 4 + 1] * 2 + data[i * 4 + 2]) / 4;
+  for (let y = 0; y < crop.height; y += 120)
+    for (let x = 0; x < crop.width; x += 120) {
+      const endX = Math.min(crop.width, x + 120),
+        endY = Math.min(crop.height, y + 120);
+      let sum = 0;
+      for (let j = y; j < endY; j++)
+        for (let i = x; i < endX; i++) sum += gray[j * crop.width + i];
+      const mean = sum / ((endX - x) * (endY - y));
+      for (let j = y; j < endY; j++)
+        for (let i = x; i < endX; i++) {
+          const k = j * crop.width + i;
+          data[4 * k] =
+            data[4 * k + 1] =
+            data[4 * k + 2] =
+              235 + (gray[k] - mean) * 1.8;
+        }
+    }
+  ctx.putImageData(pixels, 0, 0);
+  await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+  const { data: result } = await w.recognize(crop, { rotateAuto: true });
+  const extra = parseCI(result.text);
+  if (extra.cnp && detected.cnp && extra.cnp !== detected.cnp) return;
+  for (const [k, v] of Object.entries(extra)) detected[k] ||= v;
+}
+
 export function Scan({
   draft,
   existingStudent,
@@ -350,6 +428,8 @@ export function Scan({
     camera(false);
   }
   const imported = useRef<Values>({});
+  const [before, snapshot] = useState<Values>({});
+  const [replace, select] = useState<string[]>([]);
   function syncFields(values: Values) {
     const f = root.current?.closest("form");
     if (!f) return 0;
@@ -375,6 +455,8 @@ export function Scan({
     syncFields({});
     imported.current = {};
     review({});
+    select([]);
+    snapshot({});
   }
   function correct(next: Values) {
     if (!existingStudent) syncFields(next);
@@ -567,6 +649,22 @@ export function Scan({
         ])
           if (extra[key]) detected[key] ||= extra[key];
       }
+      if (
+        (!detected.cnp ||
+          !detected.issuer ||
+          !detected.address ||
+          !detected.expires_on ||
+          !detected.ci_number) &&
+        n === seq.current
+      ) {
+        set("Recitesc rubricile neclare cu lumină și contrast corectate…");
+        try {
+          await readRegions(w, preview.current!, detected);
+        } catch {
+          /* Keep the successful first pass. */
+        }
+        if (n !== seq.current) return;
+      }
       const proposed: Values = {
         surname: "",
         given_name: "",
@@ -578,7 +676,38 @@ export function Scan({
         ...detected,
       };
       review(proposed);
-      const filled = existingStudent ? 0 : syncFields(proposed);
+      const f = root.current?.closest("form");
+      const value = (k: string) =>
+        (f?.elements.namedItem(k) as HTMLInputElement)?.value;
+      const norm = (s: string) =>
+        s
+          ?.normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase()
+          .replace(/[ -]/g, "");
+      if (existingStudent)
+        snapshot(
+          Object.fromEntries(
+            Object.keys(proposed).map((k) => [k, value(k) || ""]),
+          ),
+        );
+      const matches =
+        existingStudent &&
+        !!proposed.cnp &&
+        (value("cnp")
+          ? value("cnp") === proposed.cnp
+          : !!proposed.surname &&
+            !!proposed.given_name &&
+            ["surname", "given_name"].every(
+              (k) => norm(value(k)) === norm(proposed[k]),
+            ));
+      const filled = !existingStudent || matches ? syncFields(proposed) : 0;
+      if (existingStudent && !matches) {
+        set(
+          "Verifică titularul. Datele nu au fost preluate automat deoarece identitatea nu a putut fi confirmată.",
+        );
+        return;
+      }
       set(
         filled
           ? filled +
@@ -614,13 +743,39 @@ export function Scan({
       );
       return;
     }
+    if (
+      existingStudent &&
+      (!existing || !fields.cnp) &&
+      !confirm(
+        "Confirmi că actul aparține cursantului selectat? Se vor completa doar câmpurile goale.",
+      )
+    )
+      return;
+    for (const k of replace) {
+      const el = f.elements.namedItem(k) as HTMLInputElement;
+      if (
+        !existing ||
+        existing !== fields.cnp ||
+        k === "cnp" ||
+        !fields[k] ||
+        el.value !== before[k]
+      ) {
+        set("Fișa s-a schimbat. Verifică din nou diferențele.");
+        return;
+      }
+    }
+    for (const k of replace) {
+      const el = f.elements.namedItem(k) as HTMLInputElement;
+      el.value = fields[k];
+      f.dataset.dirty = "1";
+    }
     if (keep) {
       draft.photo = jpeg(true);
       draft.cnp = fields.cnp || existing || "";
       attach(true);
       remember(false);
     }
-    const count = syncFields(fields);
+    const count = syncFields(fields) + replace.length;
     imported.current = {};
     clear();
     set(count + " câmpuri preluate. Verifică manual înainte de salvare.");
@@ -771,6 +926,41 @@ export function Scan({
             <p role="alert">
               CNP necitit sau invalid. Introdu cele 13 cifre ori reia citirea.
             </p>
+          )}
+          {existingStudent && (
+            <div className="folderTool">
+              <b>Compară cu fișa cursantului</b>
+              {Object.keys(before)
+                .filter(
+                  (k) =>
+                    fields[k] &&
+                    before[k] &&
+                    before[k].trim().toUpperCase() !==
+                      fields[k].trim().toUpperCase(),
+                )
+                .map((k) => (
+                  <label key={k}>
+                    {k !== "cnp" && before.cnp && before.cnp === fields.cnp && (
+                      <input
+                        type="checkbox"
+                        checked={replace.includes(k)}
+                        onChange={(e) =>
+                          select(
+                            e.target.checked
+                              ? [...replace, k]
+                              : replace.filter((v) => v !== k),
+                          )
+                        }
+                      />
+                    )}
+                    {labels[k]} · în fișă {before[k]} → pe act {fields[k]}
+                  </label>
+                ))}
+              <small>
+                Poți înlocui valorile diferite doar dacă CNP-ul coincide.
+                Bifează ce ai verificat, apoi apasă „Completează fișa”.
+              </small>
+            </div>
           )}
           <div className="fields">
             {Object.entries(fields).map(([k, v]) => (

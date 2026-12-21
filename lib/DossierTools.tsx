@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { date, docs, Data, Row } from "./data";
-import { parseCI } from "./ocr";
+import { parseCI, readRegions } from "./ocr";
 import { detect } from "./dossier";
 const types: Row = { ...docs, permit: "Permis de conducere" };
 export function FolderScan() {
@@ -52,6 +52,18 @@ export function FolderScan() {
           } = await worker.recognize(canvas);
           const detected = detect(text),
             ci = parseCI(text);
+          if (
+            detected.kind === "ci" &&
+            (!ci.cnp || !ci.address || !ci.issuer)
+          ) {
+            try {
+              await readRegions(worker, canvas, ci);
+            } finally {
+              await worker.setParameters({
+                tessedit_pageseg_mode: (await import("tesseract.js")).PSM.AUTO,
+              });
+            }
+          }
           const row = {
             ...detected,
             id,
