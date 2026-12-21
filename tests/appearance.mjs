@@ -2,11 +2,12 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-  const p = await b.newPage({ serviceWorkers: "block" });
+  let p = await b.newPage({ serviceWorkers: "block" });
   p.setDefaultTimeout(5000);
-  await p.goto(process.env.TEST_BASE || "http://localhost:3000");
+  const url = process.env.TEST_BASE || "http://localhost:3000";
   await p.clock.install({ time: new Date(2026, 1, 1, 8) });
-  await p.reload();
+  await p.goto(url);
+  await p.locator(".layoutEdit").waitFor();
   for (const [hour, phase] of [
     [8, "morning"],
     [12, "day"],
@@ -17,6 +18,10 @@ try {
     await p.clock.fastForward(61000);
     await p.locator(".app[data-phase=" + phase + "]").waitFor();
   }
+  await p.close();
+  p = await b.newPage({ serviceWorkers: "block" });
+  p.setDefaultTimeout(10000);
+  await p.goto(url);
   await p.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(
     await p
@@ -47,6 +52,9 @@ try {
   await p.getByText("Aplică culoarea").click();
   await p.locator('.app[style*="012345"]').waitFor();
   console.log("Appearance OK");
+} catch (e) {
+  console.error("::error::" + e.message.split("\n").slice(0, 4).join(" "));
+  throw e;
 } finally {
   await b.close();
 }
