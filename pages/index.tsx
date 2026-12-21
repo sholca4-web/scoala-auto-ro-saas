@@ -1,3 +1,4 @@
+import { Inspector } from "../lib/DossierTools";
 import { vehicleImage } from "../lib/VehiclePhoto";
 import { Hub, Logo, useModules } from "../lib/Platform";
 import { ScanLibrary } from "../lib/scans";
@@ -345,7 +346,15 @@ export default function Home() {
   };
   const school = d.schools[0] || {},
     day = date(offset),
-    students = Object.fromEntries(d.students.map((s) => [s.id, full(s)])),
+    students = Object.fromEntries(
+      d.students.map((s) => [
+        s.id,
+        full(s) +
+          (d.students.some((x) => x.id !== s.id && full(x) === full(s))
+            ? " · " + s.category + " · " + s.registration
+            : ""),
+      ]),
+    ),
     cars = Object.fromEntries(d.vehicles.map((x) => [x.id, x.plate])),
     teachers = Object.fromEntries(
       d.instructors
@@ -548,7 +557,7 @@ export default function Home() {
   }
   const schedule = () => open(booking(d, day, save));
 
-  function pupil(s?: Row, g?: Row) {
+  function pupil(s?: Row, g?: Row, source?: Row) {
     const idx = active.findIndex((x) => x.id === s?.id);
     const f = studentForm(
       d,
@@ -563,6 +572,8 @@ export default function Home() {
         : s,
       (id) => showFolio({ ids: [id] }),
       g,
+      source,
+      flags.scanner !== false,
     );
     const contract = (id: string) =>
       d.printed.find(
@@ -590,6 +601,22 @@ export default function Home() {
         <button type="button" onClick={() => move(() => pupil())}>
           Adaugă elev
         </button>
+        {s && (
+          <button
+            type="button"
+            onClick={() =>
+              move(() => {
+                if (!d.identities.find((x) => x.student_id === s.id)?.cnp)
+                  return alert(
+                    "Completează și salvează CNP-ul înainte de a adăuga categoria.",
+                  );
+                pupil(undefined, undefined, s);
+              })
+            }
+          >
+            Adaugă categorie
+          </button>
+        )}
         {admin && s && (
           <button type="button" onClick={() => move(() => toggleArchived(s))}>
             Șterge elev
@@ -1470,6 +1497,13 @@ export default function Home() {
                 write={write}
                 enroll={(g, s) => pupil(s, g)}
                 print={(ids, group) => showFolio({ ids, group })}
+              />
+            )}
+            {staff && [1, 3].includes(p) && (
+              <Inspector
+                d={d}
+                edit={write ? pupil : undefined}
+                minutes={minutes}
               />
             )}
             {p === 1 && admin && (

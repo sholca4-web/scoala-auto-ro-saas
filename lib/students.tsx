@@ -1,3 +1,4 @@
+import { FolderScan } from "./DossierTools";
 import { available, checkClass } from "./categories";
 import { saveCopy, CopyDraft } from "./ci-copy";
 import { Scan } from "./ocr";
@@ -25,8 +26,20 @@ export function studentForm(
   s?: Row,
   afterSave?: (id: string) => void,
   group?: Row,
+  source?: Row,
+  scanner = true,
 ): Form {
   const ident = d.identities.find((x) => x.student_id === s?.id);
+  const prior = d.identities.find((x) => x.student_id === source?.id);
+  const occupied = d.students
+    .filter(
+      (x) =>
+        !x.archived &&
+        prior?.cnp &&
+        d.identities.some((y) => y.student_id === x.id && y.cnp === prior.cnp),
+    )
+    .map((x) => x.category);
+  const free = available(d).filter((k) => !occupied.includes(k));
   const id = s?.id || uid();
   const draft: CopyDraft = { student: id, school: d.schools[0]?.school_id };
   const fields: Row = {
@@ -105,6 +118,7 @@ export function studentForm(
     permitBy: ["Eliberat de"],
     permitDate: ["Data permisului", "date"],
     cancelYear: ["An anulare", "number"],
+    targetKm: ["Kilometri necesari pentru categorie", "number"],
     ren: ["Nr. Registrul Electronic Național"],
     registerDate: ["Data completării registrului", "date"],
     contractDate: ["Data contractului", "date"],
@@ -143,8 +157,17 @@ export function studentForm(
           g.instructor_id || "";
       }
     },
-    extra: <Scan draft={draft} existingStudent={!!s} />,
-    title: s ? "Fișă elev" : "Elev nou",
+    extra: (
+      <>
+        <Scan draft={draft} existingStudent={!!s || !!source} />
+        {scanner && <FolderScan />}
+      </>
+    ),
+    title: s
+      ? "Fișă elev"
+      : source
+        ? "Înscriere la altă categorie"
+        : "Elev nou",
     initial: {
       target_minutes: 1800,
       studentKey: id,
@@ -168,6 +191,23 @@ export function studentForm(
         : {}),
       idType: "CI",
       ...(!s ? { contractDate: date() } : {}),
+      ...(source
+        ? {
+            given_name: source.given_name,
+            surname: source.surname,
+            phone: source.phone,
+            category: free[0] || "",
+            target_minutes: "",
+            reason: "Adăugare categorie",
+            ...Object.fromEntries(Object.keys(ci).map((k) => [k, prior?.[k]])),
+            ...Object.fromEntries(
+              Object.keys(details)
+                .slice(0, Object.keys(details).indexOf("targetKm"))
+                .filter((k) => k !== "reason")
+                .map((k) => [k, prior?.details?.[k]]),
+            ),
+          }
+        : {}),
       ...s,
       ...ident,
       ...ident?.details,
@@ -197,6 +237,42 @@ export function studentForm(
       ),
     },
     submit: async (v) => {
+      if (source && (!prior?.cnp || v.cnp !== prior.cnp))
+        throw Error(
+          "Verifică CNP-ul în fișa inițială înainte de adăugarea categoriei.",
+        );
+      if (v.targetKm != null && v.targetKm < 0)
+        throw Error("Kilometrii necesari nu pot fi negativi.");
+      if (v.cnp) {
+        const same = new Set(
+          d.identities
+            .filter((x) => x.cnp === v.cnp && x.student_id !== id)
+            .map((x) => x.student_id),
+        );
+        const matches = d.students.filter((x) => same.has(x.id) && !x.archived);
+        if (
+          matches.some((x) => x.category === v.category) &&
+          (!s || s.category !== v.category || ident?.cnp !== v.cnp)
+        )
+          throw Error(
+            "Acest CNP este deja înscris la categoria " +
+              v.category +
+              ". Deschide fișa existentă.",
+          );
+        if (
+          !source &&
+          matches.length &&
+          ident?.cnp !== v.cnp &&
+          !confirm(
+            "Acest CNP există la " +
+              matches.map((x) => x.category).join(", ") +
+              ". Confirmi o înscriere separată la " +
+              v.category +
+              "?",
+          )
+        )
+          throw Error("Verifică înscrierea existentă.");
+      }
       if (s?.category !== v.category || s?.instructor_id !== v.instructor_id)
         checkClass(d, v);
       if (v.cnp && !/^[1-9]\d{12}$/.test(v.cnp))

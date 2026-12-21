@@ -61,7 +61,7 @@ try {
     ].forEach((line, i) => ctx.fillText(line, 30, 180 + i * 80));
     return c.toDataURL().split(",")[1];
   });
-  await page.locator("input[type=file]").setInputFiles({
+  await page.locator(".idscan input[type=file]").setInputFiles({
     name: "test.png",
     mimeType: "image/png",
     buffer: Buffer.from(sample, "base64"),

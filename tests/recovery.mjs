@@ -26,3 +26,12 @@ assert.equal(
   vehicleImage(v, [{ ...v, model: "Altul", photo }], "default"),
   "default",
 );
+import { detect } from "../lib/dossier.ts";
+assert.equal(detect("Fișă medicală").kind, "medical");
+assert.equal(
+  detect("Aviz psihologic valabil până la 01.03.2030").expires,
+  "2030-03-01",
+);
+assert.equal(detect("Carte de identitate").kind, "ci");
+assert.equal(detect("Permis de conducere\n5. AB123456").number, "AB123456");
+assert.equal(detect("Text neidentificat").kind, "");
