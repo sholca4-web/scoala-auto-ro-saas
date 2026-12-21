@@ -1,3 +1,4 @@
+import { isolate } from "./conflict";
 import { createClient } from "@supabase/supabase-js";
 import { useEffect, useState, useRef } from "react";
 import { empty, read, write, seed, enqueue, uid, Row, Op, Data } from "./data";
@@ -98,13 +99,16 @@ export function useSession() {
     [user, setUser] = useState<Row>(),
     [error, notice] = useState(""),
     [pending, count] = useState(0),
+    [conflicts, review] = useState<Row[]>([]),
     [online, net] = useState(true);
   function display(s: any) {
     show(s.data);
     count(s.queue.length);
+    review((s.conflicts || []).filter((c: Row) => c.role === s.user?.role));
   }
   async function sync(u = user) {
     if (!db || !u || !navigator.onLine) return;
+    let blocked = false;
     await navigator.locks.request(u.key, async () => {
       await check(u);
       if (!(await authorize(u.id))) return;
@@ -118,6 +122,7 @@ export function useSession() {
           user: state?.user,
           data: empty(),
           queue: state?.queue || [],
+          conflicts: state?.conflicts || [],
         });
         sessionStorage.removeItem("active-school");
         location.reload();
@@ -140,7 +145,11 @@ export function useSession() {
             token: batch[0].token,
             ops: batch,
           });
-          if (error) throw error;
+          if (error) {
+            state.conflicts = isolate(state, error, u.role);
+            blocked = true;
+            break;
+          }
           state.queue.shift();
           await write(u.key, state);
           count(state.queue.length);
@@ -197,7 +206,12 @@ export function useSession() {
       );
       if (u.school && !result.schools.length) {
         show(empty());
-        await write(u.key, { data: empty(), queue: [] });
+        await write(u.key, {
+          data: empty(),
+          queue: state?.queue || [],
+          conflicts: state?.conflicts || [],
+          user: state?.user,
+        });
         throw Error("Acces suspendat");
       }
       await check(u);
@@ -208,7 +222,13 @@ export function useSession() {
           result.licenses = [{ school_id, status, expires_at, grace_until }];
         }
       }
-      const fresh = { data: result, queue: [], user: u, checkedAt: Date.now() };
+      const fresh = {
+        data: result,
+        conflicts: state?.conflicts || [],
+        queue: [],
+        user: u,
+        checkedAt: Date.now(),
+      };
       if (u.school) await write(u.key, fresh);
       else {
         const { del } = await import("idb-keyval");
@@ -216,6 +236,8 @@ export function useSession() {
       }
       display(fresh);
     });
+    if (blocked && u === user)
+      throw Error("Verifică modificările locale nesincronizate.");
   }
   async function connect(
     email?: string,
@@ -432,6 +454,21 @@ export function useSession() {
     notice,
     online,
     pending,
+    conflicts,
+    resolveConflict: async (at: number) => {
+      if (!user || !db || !navigator.onLine) return;
+      await sync(user);
+      await navigator.locks.request(user.key, async () => {
+        await check(user);
+        const state = await read(user.key);
+        if (state?.user?.role !== user.role) return;
+        state.conflicts = (state.conflicts || []).filter(
+          (c: Row) => c.at !== at || c.role !== user.role,
+        );
+        await write(user.key, state);
+        display(state);
+      });
+    },
     locked,
     logout: async () => {
       const id = (await db?.auth.getSession())?.data.session?.user.id;
@@ -442,11 +479,13 @@ export function useSession() {
           if (typeof key === "string" && key.startsWith("auto:" + id + ":")) {
             await navigator.locks.request(key, async () => {
               const state = await read(key);
-              if (!state?.queue?.length) await del(key);
+              if (!state?.queue?.length && !state?.conflicts?.length)
+                await del(key);
               else
                 await write(key, {
                   user: state.user,
                   queue: state.queue,
+                  conflicts: state.conflicts || [],
                   data: empty(),
                 });
             });

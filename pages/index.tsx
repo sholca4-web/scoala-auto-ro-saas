@@ -1,3 +1,4 @@
+import { vehicleImage } from "../lib/VehiclePhoto";
 import { Hub, Logo, useModules } from "../lib/Platform";
 import { ScanLibrary } from "../lib/scans";
 import { Updates } from "../lib/Updates";
@@ -114,6 +115,8 @@ export default function Home() {
     notice,
     online,
     pending,
+    conflicts,
+    resolveConflict,
     locked,
     logout,
   } = useSession();
@@ -1204,6 +1207,73 @@ export default function Home() {
                   . Contactează administratorul pentru reînnoire.
                 </p>
               )}
+            {conflicts.map((c) => (
+              <details key={c.at} className="syncReview">
+                <summary>
+                  Modificări locale nesincronizate · {c.batches.length} loturi ·
+                  Verifică
+                </summary>
+                <p>
+                  Un conflict a oprit sincronizarea. Vezi datele de pe server.
+                  Verifică modificările de mai jos și reintrodu manual ce
+                  lipsește.
+                </p>
+                {c.batches.flat().map((op: Op, i: number) => {
+                  const current = d[op.table]?.find((r: Row) =>
+                    op.row.id
+                      ? r.id === op.row.id
+                      : op.row.user_id
+                        ? r.user_id === op.row.user_id
+                        : r.school_id === user.school,
+                  );
+                  return (
+                    <details key={i}>
+                      <summary>
+                        {op.edit ? "Modificare" : "Adăugare"} · {op.table} ·{" "}
+                        {current?.plate ||
+                          current?.name ||
+                          op.row.id?.slice(-6)}
+                      </summary>
+                      {(!current && op.edit) || role !== "admin" ? (
+                        <p>Verifică accesul cu administratorul școlii.</p>
+                      ) : (
+                        Object.entries(op.row)
+                          .filter(
+                            ([k, v]) =>
+                              ![
+                                "school_id",
+                                "id",
+                                "revision",
+                                "photo",
+                              ].includes(k) &&
+                              JSON.stringify(v) !==
+                                JSON.stringify(current?.[k]),
+                          )
+                          .map(([k, v]) => (
+                            <p key={k}>
+                              <b>{k}</b> · Local {JSON.stringify(v)} · Server{" "}
+                              {JSON.stringify(current?.[k]) || "—"}
+                            </p>
+                          ))
+                      )}
+                    </details>
+                  );
+                })}
+                <button
+                  disabled={!online}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Ai verificat toate loturile? Ștergi doar copia locală a acestor modificări nesincronizate.",
+                      )
+                    )
+                      resolveConflict(c.at).catch((e) => notice(e.message));
+                  }}
+                >
+                  Am verificat · elimină copia locală
+                </button>
+              </details>
+            ))}
             {(locked || error || pending > 0) && (
               <p role="alert">
                 {locked ? "Licență în mod citire. " : ""}
@@ -1281,7 +1351,11 @@ export default function Home() {
                 <div className="apexHero">
                   <img
                     alt=""
-                    src={"/apex/" + (vehicles[focusClass] ?? 0) + ".webp"}
+                    src={vehicleImage(
+                      d.vehicles.find((v) => v.id === nextLesson?.vehicle_id),
+                      d.vehicles,
+                      "/apex/" + (vehicles[focusClass] ?? 0) + ".webp",
+                    )}
                   />
                   <div>
                     <span>
@@ -1508,18 +1582,6 @@ export default function Home() {
                       <label>
                         {staff && (
                           <input
-                            data-arr={
-                              selected.length === 1 && selected.includes(s.id)
-                                ? JSON.stringify({
-                                    surname: s.surname,
-                                    given_name: s.given_name,
-                                    category: s.category,
-                                    cnp: d.identities.find(
-                                      (x) => x.student_id === s.id,
-                                    )?.cnp,
-                                  })
-                                : undefined
-                            }
                             type="checkbox"
                             checked={selected.includes(s.id)}
                             onChange={(e) =>
@@ -1671,7 +1733,9 @@ export default function Home() {
                     ],
                     d.vehicles
                       .filter((v) =>
-                        clean(v.plate + " " + (v.vin || "")).includes(clean(q)),
+                        clean(
+                          [v.plate, v.vin, v.make, v.model].join(" "),
+                        ).includes(clean(q)),
                       )
                       .map((v) => {
                         const fills = d.fuel
@@ -1683,12 +1747,21 @@ export default function Home() {
                         return [
                           <div className="vehicle">
                             <img
-                              src={
-                                "/apex/" + (vehicles[v.category] ?? 0) + ".webp"
-                              }
+                              src={vehicleImage(
+                                v,
+                                d.vehicles,
+                                "/apex/" +
+                                  (vehicles[v.category] ?? 0) +
+                                  ".webp",
+                              )}
                               alt=""
                             />
                             <b className="plate">{v.plate}</b>
+                            {(v.make || v.model) && (
+                              <small>
+                                {v.make} {v.model}
+                              </small>
+                            )}
                             <small>
                               {d.assignments
                                 .filter((x) => x.vehicle_id === v.id)
@@ -2302,7 +2375,10 @@ export default function Home() {
         plate: ["Număr"],
         category: ["Categorie", options(available(d, v?.category))],
         slot: ["Slot", "number", true],
-        vin: ["Șasiu"],
+        vin: ["Serie șasiu (VIN)"],
+        make: ["Marcă · verifică sugestia VIN", "text", true],
+        model: ["Model · verifică sugestia sau completează", "text", true],
+        photo: ["Fotografie model", "vehiclePhoto", true],
         coupling: ["Cuplaj", "text", true],
         trailer: ["Remorcă", "text", true],
         km: ["Km", "number"],

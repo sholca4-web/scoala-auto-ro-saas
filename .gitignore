@@ -9,3 +9,6 @@ public/ocr/
 playwright-report/
 test-results/
 .wrangler/
+
+arr-extension/dist/
+public/AutoPilot-ARR-Connect.zip

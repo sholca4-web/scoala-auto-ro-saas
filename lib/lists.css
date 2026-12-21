@@ -559,3 +559,53 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.arrConnect details,
+.arrConnect label {
+  display: block;
+  margin: 14px 0;
+}
+.arrConnect select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.arrConnect summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.arrConnect li {
+  padding: 4px 0;
+}
+.arrConnect a.primary {
+  display: inline-flex;
+  padding: 12px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.arrConnect article button {
+  display: block;
+  margin-top: 8px;
+}
+.asCards .vehicle img[src^="/apex/"] {
+  object-position: 76% center;
+  height: auto;
+  aspect-ratio: 2.45;
+}
+.asCards .vehicle img[src^="data:"] {
+  object-fit: contain;
+}
+.apexHero img[src^="/apex/"] {
+  object-position: 72% center;
+}
+.syncReview {
+  border: 1px solid #e58938;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.syncReview summary {
+  cursor: pointer;
+  padding: 8px;
+  font-weight: 600;
+}

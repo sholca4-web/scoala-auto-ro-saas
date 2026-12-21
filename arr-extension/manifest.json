@@ -1,16 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "AutoPilot • Transfer ARR",
-  "version": "0.1.0",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "action": { "default_popup": "popup.html" },
-  "content_scripts": [
-    {
-      "matches": [
-        "https://raportarionlinearr.ro/*",
-        "https://www.raportarionlinearr.ro/*"
-      ],
-      "js": ["content.js"]
-    }
-  ]
+  "name": "AutoPilot ARR Connect",
+  "description": "Conector AutoPilot Pro • ediția simulator cu date fictive",
+  "version": "0.2.0",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0E+UFHoPNEZ5cnK9mzoDc4TkWK0vSV0Wvwpn8QltcDDSaekpNSTJnEWWKSQFODtMg7dPyJU8zsnUabZhHrmKtHOq4GumLp+CW8RuI4oCMM/LH0mZlu1il0VMz0OjiY64DRiYWgU8Ige3Li4Ddk+TWNKnXHzh0if0WrJrXtG7YzHC79vVBLxxBkoE2GMi23ajko1nFKDmB7yKmMbPDTN93g++kYkbigjMddC9vapb8PkDkyLZg9FazZhoeHRkNZeCaygJcIqbLCOrmhYTscRRp3oJoa2SA+Vq5ICfvmLY0E2AUqDBWVEd2MyB6iCbik8QR/CJ63hIK8BP5VR94D4hvQIDAQAB",
+  "permissions": [
+    "storage"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://autopilot-pro-ro.pages.dev/*"
+    ]
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  }
 }

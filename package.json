@@ -2,20 +2,23 @@
   "name": "scoala-auto-ro-saas",
   "private": true,
   "scripts": {
-    "test": "node tests/run.mjs tests/storage.sql db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql db/006.sql db/007.sql db/008.sql db/009.sql db/010.sql db/011.sql db/012.sql db/013.sql db/014.sql db/015.sql db/016.sql tests/security.sql tests/devices.sql tests/platform.sql tests/fleet.sql",
+    "test": "node tests/run.mjs tests/storage.sql db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql db/006.sql db/007.sql db/008.sql db/009.sql db/010.sql db/011.sql db/012.sql db/013.sql db/014.sql db/015.sql db/016.sql db/017.sql tests/security.sql tests/devices.sql tests/platform.sql tests/fleet.sql tests/arr.sql",
     "dev": "next dev",
     "build": "next build --webpack && node tests/cache.mjs",
     "start": "serve out -l 3000",
-    "prebuild": "node tests/ocr.mjs",
-    "predev": "node tests/ocr.mjs",
+    "prebuild": "node tests/ocr.mjs && npm run arr:build",
+    "predev": "node tests/ocr.mjs && npm run arr:build",
     "test:ui": "node tests/ui.mjs",
-    "test:design": "node tests/design.mjs"
+    "test:design": "node tests/design.mjs",
+    "arr:build": "tsc -p arr-extension && node arr-extension/build.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
+    "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "jszip": "^3.10.1",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2"

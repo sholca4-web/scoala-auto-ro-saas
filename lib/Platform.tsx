@@ -1,8 +1,10 @@
+import { ArrConnect } from "./ArrConnect";
 import { useEffect, useRef, useState } from "react";
 import { db } from "./session";
 import { Data, Row, date } from "./data";
 import { MessagesSquare, Mic, X } from "lucide-react";
 const options: Record<string, string> = {
+  arr_connect: "ARR Connect · simulator",
   assistant: "Asistent local",
   voice: "Dictare vocală",
   scanner: "Scanare modele",
@@ -216,7 +218,7 @@ export function Hub({
     ...(!owner && flags.assistant !== false ? ["Asistent"] : []),
     "Anunțuri",
     ...(admin || owner ? ["Suport"] : []),
-    ...(admin ? ["Recuperare"] : []),
+    ...(admin ? ["Recuperare", "ARR Connect"] : []),
     ...(owner ? ["Funcții", "Erori", "Scadențe"] : []),
   ];
   const current = tabs.includes(tab) ? tab : tabs[0];
@@ -364,6 +366,7 @@ export function Hub({
           ))}
         </nav>
         {msg && <p role="status">{msg}</p>}
+        {admin && <ArrConnect school={s} visible={current === "ARR Connect"} />}
         <fieldset disabled={busy}>
           {current === "Asistent" && (
             <>
@@ -538,7 +541,11 @@ export function Hub({
                     <label>
                       <input
                         type="checkbox"
-                        checked={schoolFlags[k] !== false}
+                        checked={
+                          k === "arr_connect"
+                            ? schoolFlags[k] === true
+                            : schoolFlags[k] !== false
+                        }
                         onChange={(e) => {
                           const value = e.target.checked;
                           void run(() =>

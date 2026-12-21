@@ -1,3 +1,4 @@
+import { suggest, VehiclePhoto } from "./VehiclePhoto";
 import { Dictate } from "./Platform";
 import { useEffect, useRef, useState } from "react";
 import { Row, uid, date } from "./data";
@@ -40,6 +41,7 @@ export function Dialog({
           ref={frm}
           onChange={(e) => {
             const el = e.target as unknown as HTMLInputElement;
+            if (el.name === "vin") suggest(e.currentTarget, el.value);
             form.onField?.(e.currentTarget, el.name, el.value);
           }}
           onSubmit={async (e) => {
@@ -84,7 +86,9 @@ export function Dialog({
                     {form.sections && !optional && type !== "checkbox" && (
                       <b style={{ color: "#d04751" }}> *</b>
                     )}
-                    {typeof type === "object" ? (
+                    {type === "vehiclePhoto" ? (
+                      <VehiclePhoto initial={form.initial?.photo} />
+                    ) : typeof type === "object" ? (
                       <select
                         name={k}
                         required={!optional}

@@ -28,7 +28,7 @@ Deschide http://localhost:3000 pe același calculator. Pentru test automat, rule
 | db | Migrații, politici de acces și operații tranzacționale |
 | public | Manifest, pictogramă și resurse OCR copiate la build |
 | tests | Teste SQL, Chromium și generarea cache-ului static |
-| arr-extension | Extensie experimentală pentru Chrome și Edge |
+| arr-extension | AutoPilot ARR Connect · simulator Chrome MV3 |
 
 ### Date locale și conflicte
 
@@ -38,7 +38,7 @@ Service worker-ul reține fișierele statice. Sesiunea conectată folosește un 
 
 Din Elevi selectează una sau mai multe persoane și alege tipurile de documente. Folosește „Salvează ca PDF” în dialogul browserului. Modelele sunt orientative. Verifică datele OCR, contractele, formularele DRPCIV, GDPR și regimul chitanțelor cu specialiști înainte de utilizare. Semnăturile desenate sunt imagini simple. Nu reprezintă semnături electronice calificate.
 
-În arr-extension/popup.js înlocuiește domeniul exemplu cu originea HTTPS proprie. Verifică maparea câmpurilor din content.js înainte de utilizare. Încarcă directorul ca extensie neîmpachetată în modul dezvoltator. Selectează un elev, preia datele din popup, deschide ARR și confirmă completarea în maximum două minute. Extensia nu trimite formularul și nu citește parole. Șterge manual datele de sesiune dacă renunți la transfer.
+Vezi [instalarea, activarea și revenirea la versiunea precedentă](docs/ARR-Connect.md). Versiunea 0.2.0 folosește exclusiv simulatorul local.
 
 ### Limitele pilotului
 
