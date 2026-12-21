@@ -1,3 +1,4 @@
+import { vehicles } from "./categories";
 import { Devices, useDevices } from "./Devices";
 import { useEffect, useState } from "react";
 import { Data, Row, date } from "./data";
@@ -367,12 +368,55 @@ export function Owner({
         .single(),
     );
   }
+  function configure(id: string) {
+    const school = d.schools.find((x) => x.school_id === id)!;
+    const keys = Object.keys(vehicles);
+    const current = school.paperwork?.categories ?? keys;
+    open({
+      title: "Configurează școala",
+      initial: {
+        ...school,
+        ...Object.fromEntries(keys.map((k) => [k, current.includes(k)])),
+      },
+      sections: { name: "Datele școlii", AM: "Categorii autorizate" },
+      fields: {
+        name: ["Denumire"],
+        cui: ["CUI", "text", true],
+        address: ["Adresă", "text", true],
+        arr_number: ["Autorizație ARR", "text", true],
+        buffer_minutes: ["Pauză în minute", "number"],
+        brand_color: ["Culoare școală", "color"],
+        ...Object.fromEntries(keys.map((k) => [k, [k, "checkbox", true]])),
+      },
+      submit: async (v) => {
+        const categories = keys.filter((k) => v[k]);
+        if (!categories.length)
+          throw Error("Selectează cel puțin o categorie.");
+        for (const k of keys) delete v[k];
+        if (keys.some((k) => current.includes(k) !== categories.includes(k)))
+          v.paperwork = { ...school.paperwork, categories };
+        await result(
+          db!
+            .from("schools")
+            .update(v)
+            .eq("school_id", id)
+            .select("school_id")
+            .single(),
+        );
+        await sync();
+      },
+    });
+  }
   const invite = (s: string) =>
     open({
-      title: "Invită administrator",
+      title: "Asociază e-mail · " + names[s],
       fields: { mail: ["E-mail", "email"] },
       extra: (
-        <p>Transmite linkul aplicației. Invitația este valabilă 7 zile.</p>
+        <p>
+          Invitația este valabilă 7 zile. Trimite administratorului linkul
+          aplicației. Acesta trebuie să se conecteze cu adresa confirmată sau să
+          creeze contul și să confirme e-mailul.
+        </p>
       ),
       submit: async (v) => {
         await result(db!.rpc("invite_admin", { s, mail: v.mail }));
@@ -497,7 +541,20 @@ export function Owner({
             rows={live
               .filter((l) => !filter || status(l) === filter)
               .map((l) => [
-                names[l.school_id],
+                <div>
+                  {names[l.school_id]}
+                  <small>
+                    {d.managed?.some((x) => x.school_id === l.school_id)
+                      ? "Administrator asociat"
+                      : invites.some(
+                            (r) =>
+                              r.school_id === l.school_id &&
+                              Date.parse(r.valid_until) > Date.now(),
+                          )
+                        ? "În așteptarea confirmării"
+                        : "Fără administrator"}
+                  </small>
+                </div>,
                 <span
                   className={"badge " + (status(l) === 1 ? "done" : "warn")}
                 >
@@ -541,7 +598,12 @@ export function Owner({
                   >
                     {l.status === "suspended" ? "Reactivează" : "Suspendă"}
                   </button>
-                  <button onClick={() => invite(l.school_id)}>Invită</button>
+                  <button onClick={() => configure(l.school_id)}>
+                    Configurează
+                  </button>
+                  <button onClick={() => invite(l.school_id)}>
+                    Asociază e-mail
+                  </button>
                   <button
                     onClick={() =>
                       edit(

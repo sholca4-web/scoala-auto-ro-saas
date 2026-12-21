@@ -150,6 +150,11 @@ export function useSession() {
       if (u.role === "owner") {
         result.receipts = [];
         result.admin_invites = [];
+        const { data: ids, error } = await db!.rpc("managed_school_ids");
+        if (error) throw error;
+        result.managed = (ids || []).map((school_id: string) => ({
+          school_id,
+        }));
       }
       await Promise.all(
         (u.role === "owner"

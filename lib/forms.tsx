@@ -131,8 +131,9 @@ export function accountForm(
   return {
     extra: !edit ? (
       <p>
-        Invitația este valabilă 7 zile. Transmite administratorului linkul
-        aplicației. Va folosi adresa indicată și va confirma e-mailul.
+        Poți configura școala înainte de a alege administratorul. Lasă e-mailul
+        liber și folosește ulterior „Asociază e-mail”. Dacă introduci adresa
+        acum, invitația este valabilă 7 zile.
       </p>
     ) : null,
     title: edit ? "Licență" : "Școală nouă",
@@ -145,7 +146,7 @@ export function accountForm(
       ...(!edit
         ? {
             title: ["Școala"],
-            mail: ["E-mail administrator", "email"],
+            mail: ["E-mail administrator (opțional)", "email", true],
             trial: ["Probă gratuită • 14 zile (înlocuiește data)", "checkbox"],
           }
         : {
@@ -185,7 +186,7 @@ export function accountForm(
         const { error } = await db!.rpc("provision_email", {
           s: uid(),
           title: v.title,
-          mail: v.mail,
+          mail: v.mail?.trim() || null,
           secret_hash: "\\x" + hash,
           people: v.max_instructors,
           cars: v.max_vehicles,

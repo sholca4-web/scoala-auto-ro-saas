@@ -144,7 +144,10 @@ insert into auth.users values(auth.uid(),'owner@example.invalid',now()),('000000
 insert into auth.sessions values(auth.uid(),auth.uid(),now(),now(),'test');
 insert into owners values(auth.uid());
 set local role authenticated;
-select provision_email(auth.uid(),'Test','admin@example.invalid',sha256('abc'),3,3,now()+interval '14 days');
+select provision_email(auth.uid(),'Test',null,sha256('abc'),3,3,now()+interval '14 days');
+do $$begin if not exists(select from schools where school_id=auth.uid()) or exists(select from admin_invites) or exists(select from managed_school_ids()) then raise exception 'unassigned school'; end if;end$$;
+update schools set name='Configured' where school_id=auth.uid();
+select invite_admin(auth.uid(),'admin@example.invalid');
 insert into receipts(school_id,paid_on,amount) values(auth.uid(),current_date,100);
 update licenses set status='suspended',archived_status='active';
 select restore_license((select version_id from license_versions() limit 1));
@@ -163,6 +166,9 @@ update auth.users set email_confirmed_at=now() where id=auth.uid();
 set local role authenticated;
 select accept_admin();
 do $$begin if not exists(select from my_schools()) or exists(select from receipts) or exists(select from license_versions()) or exists(select from owner_sessions()) then raise exception 'isolation failed'; end if;end$$;
+do $$begin if exists(select from managed_school_ids()) then raise exception 'owner only'; end if;end$$;
+set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+do $$begin if not exists(select from managed_school_ids()) or exists(select from admin_invites) then raise exception 'admin association'; end if;end$$;
 rollback;
 
 begin;
