@@ -1,3 +1,5 @@
+import { Dictate } from "./Platform";
+import { Paper, detectGrid } from "./paper";
 import { useRef, useState } from "react";
 import { ScanLine, Camera, FileUp, X } from "lucide-react";
 import { Data, Row, Op, uid } from "./data";
@@ -140,11 +142,13 @@ export function ScanLibrary({
   d,
   save,
   owner = false,
+  voice = true,
   refresh,
 }: {
   d: Data;
   save?: (...ops: Op[]) => Promise<void>;
   owner?: boolean;
+  voice?: boolean;
   refresh?: () => Promise<any>;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -201,12 +205,17 @@ export function ScanLibrary({
         const image = await pageImage(file);
         if (first) preview(image);
         say("Se citește pagina " + (next.length + 1) + "…");
-        const { data } = await worker.recognize(image);
-        if (!data.text.trim())
+        const { data } = await worker.recognize(
+          image,
+          {},
+          { text: true, blocks: true },
+        );
+        const layout = await detectGrid(image, data);
+        if (!layout.trim())
           throw Error(
             "Textul nu este lizibil. Încearcă din nou, cu foaia dreaptă, în lumină bună.",
           );
-        const x = suggest(data.text);
+        const x = suggest(layout);
         if (first && !title) {
           name(x.title);
           group(x.category);
@@ -463,6 +472,37 @@ export function ScanLibrary({
                 ))}
               </select>
             </label>
+            <div className="ops">
+              {voice && (
+                <Dictate onText={(t) => replace(pages[index] + " " + t)} />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const cols = Number(prompt("Număr de coloane (1–16)", "3")),
+                    rows = Number(prompt("Număr de rânduri (1–60)", "5"));
+                  if (
+                    Number.isInteger(cols) &&
+                    Number.isInteger(rows) &&
+                    cols > 0 &&
+                    cols <= 16 &&
+                    rows > 0 &&
+                    rows <= 60
+                  )
+                    replace(
+                      pages[index] +
+                        "\n" +
+                        Array(rows)
+                          .fill("|" + "   |".repeat(cols))
+                          .join("\n") +
+                        "\n",
+                    );
+                }}
+              >
+                + Tabel
+              </button>
+              <small>Scrie între barele | pentru a completa celulele.</small>
+            </div>
             <div className="scanwork">
               {photo && <img alt="Ultima scanare, prima imagine" src={photo} />}
               <textarea
@@ -472,6 +512,20 @@ export function ScanLibrary({
                 onChange={(e) => replace(e.target.value)}
               />
             </div>
+            <details>
+              <summary>Previzualizare pagină</summary>
+              <div
+                className="scannedPage"
+                style={{
+                  whiteSpace: "pre-wrap",
+                  color: "black",
+                  background: "white",
+                  padding: 16,
+                }}
+              >
+                <Paper text={pages[index]} />
+              </div>
+            </details>
             <button className="primary" onClick={store}>
               Salvează modelul
             </button>

@@ -1,3 +1,4 @@
+import { Dictate } from "./Platform";
 import { useEffect, useRef, useState } from "react";
 import { Row, uid, date } from "./data";
 import { db } from "./session";
@@ -14,7 +15,16 @@ export type Form = {
   onField?: (form: HTMLFormElement, key: string, value: string) => void;
   afterSave?: () => void;
 };
-export function Dialog({ form, close }: { form: Form; close: () => void }) {
+export function Dialog({
+  form,
+  close,
+  voice,
+}: {
+  form: Form;
+  close: () => void;
+  voice?: boolean;
+}) {
+  const frm = useRef<HTMLFormElement>(null);
   const [error, set] = useState(""),
     [busy, wait] = useState(false);
   return (
@@ -27,6 +37,7 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
           </button>
         </header>
         <form
+          ref={frm}
           onChange={(e) => {
             const el = e.target as unknown as HTMLInputElement;
             form.onField?.(e.currentTarget, el.name, el.value);
@@ -103,6 +114,16 @@ export function Dialog({ form, close }: { form: Form; close: () => void }) {
                       />
                     )}
                   </label>
+                  {voice && k === "notes" && (
+                    <Dictate
+                      onText={(t) => {
+                        const el = frm.current?.elements.namedItem(
+                          k,
+                        ) as HTMLInputElement;
+                        if (el) el.value = (el.value + " " + t).trim();
+                      }}
+                    />
+                  )}
                 </div>
               ),
             )}

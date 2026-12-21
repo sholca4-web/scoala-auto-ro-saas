@@ -2,7 +2,7 @@
   "name": "scoala-auto-ro-saas",
   "private": true,
   "scripts": {
-    "test": "node tests/run.mjs tests/storage.sql db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql db/006.sql db/007.sql db/008.sql db/009.sql db/010.sql db/011.sql db/012.sql db/013.sql db/014.sql tests/security.sql tests/devices.sql",
+    "test": "node tests/run.mjs tests/storage.sql db/001.sql db/002.sql db/003.sql db/004.sql db/005.sql db/006.sql db/007.sql db/008.sql db/009.sql db/010.sql db/011.sql db/012.sql db/013.sql db/014.sql db/015.sql tests/security.sql tests/devices.sql tests/platform.sql",
     "dev": "next dev",
     "build": "next build --webpack && node tests/cache.mjs",
     "start": "serve out -l 3000",
@@ -22,11 +22,14 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/supabase-js": "^2.120.1",
     "@tesseract.js-data/ron": "^1.0.0",
+    "docx": "^9.5.1",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

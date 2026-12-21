@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { PDFDocument } from "pdf-lib";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -16,6 +18,13 @@ const click = (t) => p.getByText(t, { exact: true }).first().click();
 try {
   await p.goto(process.env.LOCAL_TEST || "http://localhost:3000");
   await p.locator("aside").getByText("Dosare", { exact: true }).click();
+  await p.locator(".hubOpen").click();
+  await p
+    .locator(".hub")
+    .getByText("Dosare incomplete", { exact: true })
+    .click();
+  assert.match(await p.locator(".hub p").first().innerText(), /\w/);
+  await p.locator(".hub button[aria-label]").first().click();
   await click("Carduri");
   await click("Listă");
   await click("Scanează model");
@@ -30,6 +39,8 @@ try {
     ctx.font = "58px Arial";
     ctx.fillText("CERERE", 400, 110);
     ctx.fillText("Nume: ...................", 70, 245);
+    for (const x of [70, 550, 1030]) ctx.fillRect(x, 320, 4, 284);
+    for (const y of [320, 460, 600]) ctx.fillRect(70, y, 964, 4);
     return c.toDataURL().split(",")[1];
   });
   await p
@@ -50,7 +61,8 @@ try {
     await p.locator(".scanbox select").nth(1).inputValue(),
     "Cerere",
   );
-  await box.fill("CERERE {{Nume complet}}");
+  assert.ok((await box.inputValue()).includes("|||"));
+  await box.fill("CERERE {{Nume complet}}\n|Școală|Dată|\n| | |");
   await click("+ Pagină");
   await box.fill("Verso model");
   await click("Salvează modelul");
@@ -67,6 +79,19 @@ try {
     await p.locator(".scannedPage").first().innerText(),
     /^CERERE [A-Z]+ [A-Z]+/,
   );
+  assert.equal(await p.locator(".scannedPage td").count(), 4);
+  for (const name of ["Word", "PDF editabil"]) {
+    const download = p.waitForEvent("download", { timeout: 20000 });
+    await click(name);
+    const bytes = await readFile(await (await download).path());
+    if (name === "Word") assert.equal(bytes.subarray(0, 2).toString(), "PK");
+    else {
+      const pdf = await PDFDocument.load(bytes);
+      assert.equal(pdf.getPageCount(), 2);
+      assert.equal(pdf.getForm().getFields().length, 6);
+      assert.equal(pdf.getForm().getTextField("camp2").getText(), "Școală");
+    }
+  }
   assert.deepEqual(errors, []);
   console.log("Scan OK");
 } finally {

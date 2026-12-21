@@ -4,6 +4,7 @@ writeFileSync(
   JSON.stringify({ id: readFileSync(".next/BUILD_ID", "utf8").trim() }),
 );
 const assets = [
+  "/LiberationSans-Regular.ttf",
   "/ghid",
   "/prezentare",
   ...readdirSync("out/apex").map((x) => "/apex/" + x),

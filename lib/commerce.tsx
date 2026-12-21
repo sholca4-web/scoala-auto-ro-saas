@@ -109,8 +109,15 @@ export function Usage({ d }: { d: Data }) {
     const { data, error } = await db.rpc("business_stats");
     if (error) msg(error.message);
     else {
-      set(data);
-      msg("");
+      const usage = await db.rpc("activity_month");
+      const metrics = Object.fromEntries(
+        (usage.data || []).map((v: Row) => [v.school_id, v]),
+      );
+      set({
+        ...data,
+        schools: data.schools.map((v: Row) => ({ ...v, ...metrics[v.id] })),
+      });
+      msg(usage.error?.message || "");
     }
   }
   useEffect(() => {
@@ -154,6 +161,9 @@ export function Usage({ d }: { d: Data }) {
                     "Documente",
                     "Copii CI",
                     "Spațiu CI",
+                    "Autori · 30 zile",
+                    "Operațiuni · 30 zile",
+                    "Ultima modificare",
                   ].map((k) => (
                     <th key={k}>{k}</th>
                   ))}
@@ -169,6 +179,11 @@ export function Usage({ d }: { d: Data }) {
                       x.documents,
                       x.files,
                       mb(x.bytes),
+                      x.actors ?? 0,
+                      x.edits ?? 0,
+                      x.last_change
+                        ? new Date(x.last_change).toLocaleDateString("ro-RO")
+                        : "—",
                     ].map((v, i) => (
                       <td key={i}>{v}</td>
                     ))}

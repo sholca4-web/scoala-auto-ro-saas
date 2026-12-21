@@ -1,3 +1,4 @@
+import { Paper, Download } from "./paper";
 import { scanned, fillScan } from "./scans";
 import { Dimensions } from "./dimensions";
 import { useState, useRef } from "react";
@@ -1218,6 +1219,7 @@ export function Folio({
     <div className="folio" role="dialog" aria-label="Formulare pentru tipărire">
       <div className="folioTools">
         <div className="ops">
+          {custom && config.canExport !== false && <Download root={pages} />}
           <button disabled={busy} onClick={close}>
             ← Înapoi
           </button>
@@ -1426,7 +1428,7 @@ export function Folio({
                       contentEditable={editable ? "plaintext-only" : false}
                       suppressContentEditableWarning
                     >
-                      {fillScan(text, model)}
+                      <Paper text={fillScan(text, model)} />
                     </div>
                   ))}
                   {types

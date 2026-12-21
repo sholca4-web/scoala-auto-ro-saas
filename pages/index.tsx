@@ -1,3 +1,4 @@
+import { Hub, Logo, useModules } from "../lib/Platform";
 import { ScanLibrary } from "../lib/scans";
 import { Updates } from "../lib/Updates";
 import { available, vehicles, selection } from "../lib/categories";
@@ -116,6 +117,7 @@ export default function Home() {
     locked,
     logout,
   } = useSession();
+  const flags = useModules(user?.school || undefined);
   const [folio, showFolio] = useState<Row>(),
     [archive, showArchive] = useState(false);
   const [page, setPage] = useState(0),
@@ -1114,6 +1116,25 @@ export default function Home() {
             >
               <Menu />
             </button>
+            <Hub
+              key={user.id + ":" + user.school}
+              d={d}
+              s={user.school || ""}
+              admin={admin}
+              flags={flags}
+              alerts={alerts}
+              incomplete={
+                staff
+                  ? active
+                      .filter((x) => !complete(d, x.id))
+                      .map((x) => students[x.id])
+                  : []
+              }
+              sections={sections}
+              page={p}
+              error={error || ""}
+              reload={() => sync()}
+            />
             <strong className="breadcrumb">{sections[p]}</strong>
             <button
               className="quick"
@@ -1441,7 +1462,13 @@ export default function Home() {
                 </header>
                 {staff && (
                   <div className="ops documentTools">
-                    {admin && write && <ScanLibrary d={d} save={save} />}
+                    {admin && write && flags.scanner !== false && (
+                      <ScanLibrary
+                        voice={flags.voice !== false}
+                        d={d}
+                        save={save}
+                      />
+                    )}
                     <button
                       onClick={() => showFolio({ ids: [""], blank: true })}
                     >
@@ -2047,6 +2074,17 @@ export default function Home() {
             {p === 7 && (
               <section>
                 <h2>{school.name}</h2>
+                {admin && write && (
+                  <Logo
+                    save={(logo_path) =>
+                      save({
+                        table: "schools",
+                        edit: true,
+                        row: { school_id: user.school, logo_path },
+                      })
+                    }
+                  />
+                )}
                 <p>Categorii · {available(d).join(" · ")}</p>
                 {admin &&
                   write &&
@@ -2085,7 +2123,11 @@ export default function Home() {
                           arr_number: ["Autorizație ARR"],
                           buffer_minutes: ["Pauză în minute", "number"],
                           brand_color: ["Culoare școală", "color"],
-                          logo_path: ["URL logo", "url", true],
+                          logo_path: [
+                            "Siglă (URL sau imagine încărcată)",
+                            "url",
+                            true,
+                          ],
                           stamp_path: ["URL ștampilă", "url", true],
                           contract_text: ["Clauze contract", "text", true],
                         },
@@ -2215,6 +2257,7 @@ export default function Home() {
         {form && (
           <Dialog
             key={form.initial?.studentKey || form.title}
+            voice={flags.voice !== false}
             form={form}
             close={() => open(undefined)}
           />
@@ -2223,7 +2266,7 @@ export default function Home() {
       {folio && staff && (
         <Folio
           d={d}
-          config={folio}
+          config={folio && { ...folio, canExport: flags.exports !== false }}
           close={() => showFolio(undefined)}
           edit={
             write && !form
