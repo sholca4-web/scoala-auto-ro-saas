@@ -1,3 +1,4 @@
+import { Board, palette, useDaylight } from "../lib/Appearance";
 import { Copilot } from "../lib/Copilot";
 import { Inspector } from "../lib/DossierTools";
 import { vehicleImage } from "../lib/VehiclePhoto";
@@ -123,6 +124,7 @@ export default function Home() {
     logout,
   } = useSession();
   const flags = useModules(user?.school || undefined);
+  const daylight = useDaylight();
   const [folio, showFolio] = useState<Row>(),
     [archive, showArchive] = useState(false);
   const [page, setPage] = useState(0),
@@ -1075,11 +1077,8 @@ export default function Home() {
     <>
       <div
         className={compact ? "app compact" : "app"}
-        style={
-          role !== "owner" && school.brand_color
-            ? ({ "--accent": school.brand_color } as any)
-            : undefined
-        }
+        data-phase={daylight}
+        style={role !== "owner" ? palette(school.brand_color) : undefined}
       >
         {drawer && <div className="backdrop" onClick={() => toggle(false)} />}
         <aside className={drawer ? "show" : ""}>
@@ -1237,7 +1236,7 @@ export default function Home() {
             </button>
             <i className="avatar">{initials(user.name)}</i>
           </div>
-          <div className={p === 0 ? "content" : "content workspace"}>
+          <div key={p} className={p === 0 ? "content" : "content workspace"}>
             {role !== "owner" &&
               d.licenses[0]?.expires_at?.slice(0, 10) <= date(30) && (
                 <p role="alert">
@@ -1370,7 +1369,10 @@ export default function Home() {
               </div>
             </header>
             {p === 0 && (
-              <>
+              <Board
+                key={user.key}
+                storage={"layout-v1:" + user.school + ":" + user.id}
+              >
                 <div className="cards">
                   {cards
                     .filter((c) => access[role].includes(c[3]))
@@ -1504,7 +1506,7 @@ export default function Home() {
                     {warning}
                   </div>
                 </div>
-              </>
+              </Board>
             )}
             {p === 10 && staff && (
               <Groups
@@ -2199,6 +2201,35 @@ export default function Home() {
             {p === 7 && (
               <section>
                 <h2>{school.name}</h2>
+                {admin && write && (
+                  <form
+                    className="schoolColor"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      save({
+                        table: "schools",
+                        edit: true,
+                        row: {
+                          school_id: user.school,
+                          brand_color: String(
+                            new FormData(e.currentTarget).get("color"),
+                          ),
+                        },
+                      });
+                    }}
+                  >
+                    <label>
+                      Culoarea școlii{" "}
+                      <input
+                        key={school.brand_color}
+                        name="color"
+                        type="color"
+                        defaultValue={school.brand_color || "#ff7828"}
+                      />
+                    </label>
+                    <button className="secondary">Aplică culoarea</button>
+                  </form>
+                )}
                 {admin && write && (
                   <Logo
                     save={(logo_path) =>

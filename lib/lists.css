@@ -822,3 +822,98 @@ body:has(.shade, .folio, .studio) .pilotChat {
     font-size: 26px;
   }
 }
+@media screen {
+  .app[data-phase] {
+    --sky: #4ba3ff21;
+    --haze: #2ed4c516;
+    background-image:
+      radial-gradient(ellipse at 92% 8%, var(--sky), transparent 54%),
+      radial-gradient(ellipse at 28% 78%, var(--haze), transparent 56%),
+      linear-gradient(
+        115deg,
+        transparent 45%,
+        color-mix(in srgb, var(--school, #ff7828) 6%, transparent)
+      );
+  }
+  .app[data-phase="morning"] {
+    --sky: #ffb13b40;
+    --haze: #ff895123;
+  }
+  .app[data-phase="sunset"] {
+    --sky: #fc652839;
+    --haze: #bd4dcd24;
+  }
+  .app[data-phase="night"] {
+    --sky: #605bda36;
+    --haze: #3677d224;
+  }
+  .app[style*="--school"] aside > button.chosen,
+  .app[style*="--school"] .primary {
+    background: var(--school);
+    color: var(--schoolText);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--school) 19%, transparent);
+  }
+  .app[style*="--school"] .primary:hover {
+    background: var(--school);
+    color: var(--schoolText);
+    outline: 2px solid var(--school);
+    outline-offset: 2px;
+  }
+  .layoutEdit {
+    margin: 0 0 16px;
+  }
+  .layoutEdit summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .layoutEdit[open] {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .layoutEdit > div,
+  .schoolColor,
+  .schoolColor label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .schoolColor {
+    flex-wrap: wrap;
+    margin: 15px 0;
+  }
+  .schoolColor input {
+    width: 58px;
+    height: 40px;
+    padding: 3px;
+  }
+  .layoutEdit > div {
+    cursor: grab;
+    border-bottom: 1px solid var(--line);
+    padding: 4px 0;
+  }
+  .layoutEdit span {
+    flex: 1;
+  }
+  .layoutEdit button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .app main > .content {
+      animation: appearPage 0.18s ease-out;
+    }
+    @keyframes appearPage {
+      from {
+        opacity: 0.55;
+        translate: 0 5px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
+}
