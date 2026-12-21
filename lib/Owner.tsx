@@ -1,3 +1,4 @@
+import { Devices, useDevices } from "./Devices";
 import { useEffect, useState } from "react";
 import { Data, Row, date } from "./data";
 import { db } from "./session";
@@ -183,7 +184,7 @@ export function Verify({
   );
 }
 const stamp = (v: string) => new Date(v).toLocaleString("ro-RO");
-function Security() {
+export function Security({ setup = false }: { setup?: boolean } = {}) {
   const auth = db!.auth,
     [sessions, set] = useState<Row[]>([]),
     [factor, change] = useState<Row>(),
@@ -210,8 +211,8 @@ function Security() {
       {!factor ? (
         <>
           <p>
-            Opțională. Păstrează o copie sigură a cheii în aplicația de
-            autentificare înainte de confirmare.
+            Obligatorie pentru Super Admin. Păstrează o copie sigură a cheii în
+            aplicația de autentificare înainte de confirmare.
           </p>
           <button
             className="primary"
@@ -240,7 +241,7 @@ function Security() {
           />
           <Verify
             id={factor.id}
-            done={refresh}
+            done={setup ? () => location.reload() : refresh}
             cancel={() =>
               run(async () => {
                 await result(auth.mfa.unenroll({ factorId: factor.id }));
@@ -250,38 +251,32 @@ function Security() {
           />
         </>
       ) : (
-        <button
-          onClick={() =>
-            confirm("Dezactivezi verificarea în doi pași?") &&
-            run(async () => {
-              await result(auth.mfa.unenroll({ factorId: factor.id }));
-              await refresh();
-            })
-          }
-        >
-          Activă · Dezactivează
-        </button>
+        <p>Verificare în doi pași activă.</p>
       )}
-      <h3>Sesiunile mele</h3>
-      <button
-        onClick={() =>
-          confirm("Închizi celelalte sesiuni?") &&
-          run(async () => {
-            await result(auth.signOut({ scope: "others" }));
-            await refresh();
-          })
-        }
-      >
-        Închide celelalte sesiuni
-      </button>
-      <Grid
-        head={["Dispozitiv", "Început", "Ultima actualizare"]}
-        rows={sessions.map((s) => [
-          s.user_agent || "Necunoscut",
-          stamp(s.created_at),
-          stamp(s.updated_at || s.created_at),
-        ])}
-      />
+      {!setup && (
+        <>
+          <h3>Sesiunile mele</h3>
+          <button
+            onClick={() =>
+              confirm("Închizi celelalte sesiuni?") &&
+              run(async () => {
+                await result(auth.signOut({ scope: "others" }));
+                await refresh();
+              })
+            }
+          >
+            Închide celelalte sesiuni
+          </button>
+          <Grid
+            head={["Dispozitiv", "Început", "Ultima actualizare"]}
+            rows={sessions.map((s) => [
+              s.user_agent || "Necunoscut",
+              stamp(s.created_at),
+              stamp(s.updated_at || s.created_at),
+            ])}
+          />
+        </>
+      )}{" "}
     </section>
   );
 }
@@ -323,6 +318,7 @@ export function Owner({
   sync: () => Promise<any>;
   open: (f: Form) => void;
 }) {
+  const panel = useDevices();
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
     [year, change] = useState(+date().slice(0, 4)),
@@ -464,7 +460,11 @@ export function Owner({
           (Icon, i) => (
             <button key={i} aria-pressed={tab === i} onClick={() => go(i)}>
               <Icon size={16} />
-              {tabs[i]} {(i === 2 && invites.length) || ""}
+              {tabs[i]}{" "}
+              {i === 5 && panel.pending > 0
+                ? " · " + panel.pending + " cereri"
+                : ""}{" "}
+              {(i === 2 && invites.length) || ""}
             </button>
           ),
         )}
@@ -706,7 +706,12 @@ export function Owner({
           />
         </section>
       )}
-      {tab === 5 && <Security />}
+      {tab === 5 && (
+        <>
+          <Devices panel={panel} />
+          <Security />
+        </>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ set -euo pipefail
 export NEXT_TELEMETRY_DISABLED=1
 node tests/plan.mjs
 shopt -s nullglob
-node tests/run.mjs db/[0-9]*.sql supabase/migrations/*.sql tests/security.sql
+node tests/run.mjs db/[0-9]*.sql supabase/migrations/*.sql tests/security.sql tests/devices.sql
 export NEXT_PUBLIC_SUPABASE_URL='' NEXT_PUBLIC_SUPABASE_ANON_KEY=''
 npm run build
 node_modules/.bin/serve out -l 3000 --no-clipboard &

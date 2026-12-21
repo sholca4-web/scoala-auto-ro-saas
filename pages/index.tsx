@@ -1,7 +1,7 @@
 import { available, vehicles, selection } from "../lib/categories";
 import { Groups } from "../lib/groups";
 import { Folio, titles } from "../lib/folio";
-import { Owner, Grid, Verify } from "../lib/Owner";
+import { Owner, Grid, Verify, Security } from "../lib/Owner";
 import { Finder, clean } from "../lib/finder";
 import { Print, Editor } from "../lib/documents";
 import { useState, useEffect } from "react";
@@ -100,6 +100,7 @@ export default function Home() {
     data: d,
     user,
     login,
+    gate,
     challenge,
     choices,
     busy,
@@ -165,6 +166,54 @@ export default function Home() {
       <div className="login">
         {logo}
         <Verify id={challenge} done={() => login()} cancel={logout} />
+      </div>
+    );
+  if (gate)
+    return (
+      <div className="login">
+        {logo}
+        {gate === "mfa" ? (
+          <Security setup />
+        ) : gate.startsWith("pending:") ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const code = String(
+                new FormData(e.currentTarget).get("code") || "",
+              );
+              login(undefined, undefined, undefined, code).catch((e) =>
+                notice(e.message),
+              );
+            }}
+          >
+            <h2>Dispozitiv în așteptare</h2>
+            <p>
+              Comunică administratorului identificatorul <b>{gate.slice(8)}</b>.
+              După aprobare, apasă Verifică sau introdu codul unic primit.
+            </p>
+            <label>
+              Cod de adăugare (opțional)
+              <input name="code" autoComplete="off" />
+            </label>
+            <button className="primary" disabled={busy}>
+              Verifică accesul
+            </button>
+          </form>
+        ) : (
+          <h3>
+            {gate === "blocked"
+              ? "Cont blocat. Contactează administratorul."
+              : gate === "revoked"
+                ? "Accesul acestui dispozitiv a fost revocat."
+                : gate === "unknown"
+                  ? "Nu ai o școală activă."
+                  : gate === "limit"
+                    ? "Limita de cereri a fost atinsă. Contactează administratorul."
+                    : "Reconectează-te pentru a continua."}
+          </h3>
+        )}
+        <p role="alert">{error}</p>
+        <button onClick={logout}>Deconectare</button>
       </div>
     );
   if (!user)

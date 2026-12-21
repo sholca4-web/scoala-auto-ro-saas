@@ -38,6 +38,47 @@ async function memberships() {
   return list;
 }
 export function useSession() {
+  const [gate, deny] = useState("");
+  async function authorize(id: string, code = "") {
+    const key = "auto-device:" + id;
+    const secret = await navigator.locks.request(key, () => {
+      const value = localStorage.getItem(key) || uid() + uid();
+      localStorage.setItem(key, value);
+      return value;
+    });
+    const ua = navigator.userAgent;
+    const browser = /Edg/.test(ua)
+      ? "Edge"
+      : /Firefox|FxiOS/.test(ua)
+        ? "Firefox"
+        : /Chrome|CriOS/.test(ua)
+          ? "Chrome"
+          : /Safari/.test(ua)
+            ? "Safari"
+            : "Browser";
+    const os =
+      ua.match(/Android|iPhone|iPad|Windows|Macintosh|Linux/)?.[0] || "";
+    const { data: state, error } = await db!.rpc("register_device", {
+      secret,
+      label_in: browser + " · " + os,
+      code,
+    });
+    if (error) throw error;
+    if (state !== "approved") {
+      sessionStorage.removeItem("active-school");
+      sessionStorage.removeItem("device-checked");
+      setUser(undefined);
+      show(empty());
+      setChoices([]);
+      deny(state || "expired");
+      if (code && state?.startsWith("pending:"))
+        notice("Cod incorect sau expirat.");
+      return false;
+    }
+    sessionStorage.setItem("device-checked", id);
+    deny("");
+    return true;
+  }
   const [challenge, ask] = useState("");
   const [choices, setChoices] = useState<Row[]>([]),
     [busy, setBusy] = useState(false),
@@ -66,6 +107,7 @@ export function useSession() {
     if (!db || !u || !navigator.onLine) return;
     await navigator.locks.request(u.key, async () => {
       await check(u);
+      if (!(await authorize(u.id))) return;
       const list = await memberships();
       const membership = list.find(
         (m) => m.school_id === (u.school || "owner") && m.role_name === u.role,
@@ -162,7 +204,12 @@ export function useSession() {
       display(fresh);
     });
   }
-  async function connect(email?: string, password?: string, school?: string) {
+  async function connect(
+    email?: string,
+    password?: string,
+    school?: string,
+    code?: string,
+  ) {
     if (!db) {
       const key = "demo-v2",
         u = { key, role: "admin", school: "demo", name: "Alex Marinescu" };
@@ -173,6 +220,7 @@ export function useSession() {
       return;
     }
     if (email) {
+      sessionStorage.removeItem("device-checked");
       const { error } = await db.auth.signInWithPassword({
         email,
         password: password!,
@@ -188,6 +236,8 @@ export function useSession() {
       "auto:" + id + ":" + (schoolId === "owner" ? "" : schoolId);
     if (!navigator.onLine) {
       if (
+        sessionStorage.getItem("device-checked") !== id ||
+        !localStorage.getItem("auto-device:" + id) ||
         !chosen ||
         chosen === "owner" ||
         !session.expires_at ||
@@ -222,6 +272,7 @@ export function useSession() {
     ask("");
     const accepted = await db.rpc("accept_admin");
     if (accepted.error) throw accepted.error;
+    if (!(await authorize(id, code))) return;
     const list = await memberships();
     setChoices(list);
     const choice =
@@ -243,13 +294,18 @@ export function useSession() {
     await sync(u);
     setUser(u);
   }
-  async function login(email?: string, password?: string, school?: string) {
+  async function login(
+    email?: string,
+    password?: string,
+    school?: string,
+    code?: string,
+  ) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     notice("");
     try {
-      await connect(email, password, school);
+      await connect(email, password, school, code);
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -285,11 +341,16 @@ export function useSession() {
     const checkFocus = () => {
       if (user?.id && navigator.onLine) refresh();
     };
+    const timer = setInterval(() => {
+      if (user?.id && navigator.onLine)
+        authorize(user.id).catch((e) => notice(e.message));
+    }, 60000);
     window.addEventListener("focus", checkFocus);
     window.addEventListener("storage", onLogout);
     window.addEventListener("online", refresh);
     window.addEventListener("offline", refresh);
     return () => {
+      clearInterval(timer);
       subscription?.data.subscription.unsubscribe();
       window.removeEventListener("focus", checkFocus);
       window.removeEventListener("storage", onLogout);
@@ -336,6 +397,7 @@ export function useSession() {
     data,
     user,
     login,
+    gate,
     challenge,
     choices,
     busy,

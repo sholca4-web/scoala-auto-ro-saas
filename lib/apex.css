@@ -288,3 +288,30 @@
     }
   }
 }
+@media screen {
+  .devices {
+    overflow-wrap: anywhere;
+  }
+  .devices .ops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  .devices select,
+  .devices input {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+  .devices button:not(.primary) {
+    background: var(--soft);
+    color: var(--accent);
+    padding: 10px;
+  }
+  .devices [role="status"] {
+    background: var(--soft);
+    padding: 14px;
+    border-radius: 12px;
+  }
+}
