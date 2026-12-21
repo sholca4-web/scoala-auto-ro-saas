@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { db } from "./session";
 
 export type CopyDraft = {
@@ -9,12 +9,19 @@ export type CopyDraft = {
 };
 export async function saveCopy(d: CopyDraft) {
   if (!db || !d.photo) return;
-  const { error } = await db
-    .from("ci_copies")
-    .insert({ school_id: d.school, student_id: d.student, photo: d.photo });
+  const bytes = Uint8Array.from(atob(d.photo.split(",")[1]), (c) =>
+    c.charCodeAt(0),
+  );
+  const { error } = await db.storage
+    .from("autopilot-ci")
+    .upload(d.school + "/" + d.student + ".jpg", bytes, {
+      contentType: "image/jpeg",
+      cacheControl: "0",
+      upsert: false,
+    });
   if (error)
     throw Error(
-      error.code === "23505"
+      String((error as any).statusCode) === "409"
         ? "Există deja o copie. Originalul a fost păstrat."
         : "Nu am putut salva copia. Verifică sincronizarea elevului și conexiunea.",
     );
@@ -46,7 +53,15 @@ export function printCI(src: string) {
 export function SavedCI({ draft }: { draft: CopyDraft }) {
   const [photo, show] = useState(""),
     [note, say] = useState("");
+  useEffect(
+    () => () => {
+      if (photo.startsWith("blob:")) URL.revokeObjectURL(photo);
+    },
+    [photo],
+  );
   if (!db) return null;
+  const path = draft.school + "/" + draft.student + ".jpg";
+  const bucket = db.storage.from("autopilot-ci");
   const query = () => db!.from("ci_copies");
   return (
     <div>
@@ -62,6 +77,14 @@ export function SavedCI({ draft }: { draft: CopyDraft }) {
             .eq("school_id", draft.school)
             .eq("student_id", draft.student)
             .maybeSingle();
+          if (!error && !data) {
+            const r = await bucket.download(path);
+            if (r.data) {
+              say("");
+              show(URL.createObjectURL(r.data));
+            } else say("Copia lipsește sau nu poate fi încărcată.");
+            return;
+          }
           say(
             error
               ? "Copia nu poate fi încărcată."
@@ -89,6 +112,14 @@ export function SavedCI({ draft }: { draft: CopyDraft }) {
             type="button"
             onClick={async () => {
               if (!confirm("Ștergi copia CI din dosarul elevului?")) return;
+              if (photo.startsWith("blob:")) {
+                const r = await bucket.remove([path]);
+                if (!r.error && r.data?.length) {
+                  show("");
+                  say("Copie ștearsă.");
+                } else say("Ștergerea nu a fost confirmată.");
+                return;
+              }
               const { error } = await query()
                 .delete()
                 .eq("school_id", draft.school)

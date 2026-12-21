@@ -315,3 +315,214 @@
     border-radius: 12px;
   }
 }
+.sales {
+  width: min(1200px, 94%);
+  margin: auto;
+  padding-bottom: 48px;
+}
+.sales a,
+.sales .cta {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 650;
+  padding: 12px 0;
+}
+.sales a:hover {
+  text-decoration: underline;
+}
+.sales header,
+.sales footer {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin: 10px 0 18px;
+}
+.sales header a:first-child {
+  margin-right: auto;
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -0.7px;
+}
+.sales em,
+.sales article > svg {
+  color: var(--accent);
+  font-style: normal;
+}
+.sales .pitch,
+.trial > div {
+  background:
+    linear-gradient(90deg, #131417 27%, transparent 86%),
+    linear-gradient(0deg,#141517 10%,transparent 27%,transparent 73%,#141517 90%),
+    url(/apex/0.webp) right center/72% auto no-repeat #141517;
+  color: #fff;
+  padding: clamp(24px, 5vw, 70px);
+  border-radius: 26px;
+}
+.pitch > div {
+  max-width: 490px;
+}
+.sales h1,
+.sales h2 {
+  font-size: clamp(40px, 6vw, 78px);
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+  margin: 20px 0;
+}
+.sales h2 {
+  font-size: clamp(28px, 4vw, 47px);
+  margin: 12px 0;
+}
+.sales small {
+  font-weight: 760;
+  letter-spacing: 0.13em;
+  color: var(--accent);
+}
+.pitch span,
+.pitch small,
+.trial small {
+  color: #ff914e;
+}
+.sales p {
+  line-height: 1.6;
+  font-size: 16px;
+  color: var(--muted);
+}
+.pitch p,
+.trial > div p {
+  color: #f5eee9;
+  font-size: 18px;
+}
+.sales .cta {
+  background: #ff803c;
+  color: #181616;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 8px 14px 8px 0;
+}
+.benefits,
+.rates,
+.trial {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+  gap: 16px;
+  margin: 20px 0 50px;
+}
+.sales article {
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.sales h3 {
+  font-size: 19px;
+  margin: 10px 0;
+}
+.sales strong {
+  font-size: 23px;
+}
+.trial > div {
+  background-size: cover;
+  background-position: center;
+}
+.trial article button {
+  padding: 13px;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 16px;
+}
+.trial button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.sales footer {
+  justify-content: space-between;
+}
+.sales.guide {
+  max-width: 800px;
+}
+.guide article {
+  margin: 12px 0;
+}
+@media (max-width: 680px) {
+  .sales header {
+    gap: 9px;
+    font-size: 12px;
+  }
+  .sales header a:first-child {
+    font-size: 15px;
+  }
+  .sales .pitch {
+    padding-top: 150px;
+    background:
+      linear-gradient(0deg, #121316 66%, transparent),
+      url(/apex/0.webp) center top/100% auto no-repeat #121316;
+  }
+}
+@media screen {
+  .updates button {
+    gap: 7px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .updates button.available {
+    color: #21150e;
+    background: #ff8a40;
+    padding: 8px;
+    border-radius: 12px;
+  }
+  .updates button:disabled svg {
+    animation: rotateUpdate 1s linear infinite;
+  }
+  @keyframes rotateUpdate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .updates [role="status"] {
+    position: fixed;
+    z-index: 20;
+    top: 72px;
+    right: 12px;
+    padding: 14px 18px;
+    max-width: min(360px, 92vw);
+    border-radius: 14px;
+    background: #242427;
+    color: white;
+    box-shadow: 0 10px 24px #0002;
+  }
+  .login a {
+    color: var(--accent);
+  }
+  @media (max-width: 1050px) {
+    .top .updates span {
+      display: none;
+    }
+    .top .updates button {
+      padding: 5px;
+    }
+  }
+  @media (max-width: 600px) {
+    .top > .avatar,
+    .top > .breadcrumb,
+    .top > strong {
+      display: none;
+    }
+    .top {
+      gap: 4px;
+      padding-inline: 8px;
+    }
+    .top .quick {
+      margin-left: 0;
+    }
+    .top > a {
+      font-size: 12px;
+    }
+    .top .updates button.available {
+      outline: 2px solid #ffbc83;
+    }
+  }
+}

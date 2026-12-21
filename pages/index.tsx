@@ -1,3 +1,4 @@
+import { Updates } from "../lib/Updates";
 import { available, vehicles, selection } from "../lib/categories";
 import { Groups } from "../lib/groups";
 import { Folio, titles } from "../lib/folio";
@@ -220,7 +221,16 @@ export default function Home() {
     return (
       <div className="login">
         {logo}
-        {db && <div className="login-scene" />}
+        <Updates blocked={busy} />
+        {db && (
+          <>
+            <div className="login-scene" />
+            <p>
+              <a href="/prezentare">Prezentare și demonstrație</a> ·{" "}
+              <a href="/ghid">Ghid</a>
+            </p>
+          </>
+        )}
         {db && !choices.length && <h2>Intră în cont</h2>}
         {db && choices.length > 0 ? (
           <>
@@ -1107,6 +1117,20 @@ export default function Home() {
                 {online ? pending + " în așteptare" : "Offline"}
               </span>
             )}
+            <Updates
+              blocked={!!(form || editing || folio || print || archive || busy)}
+              pending={pending}
+              refresh={() => sync()}
+            />
+            <a
+              style={{ color: "inherit", fontWeight: 650 }}
+              target="_blank"
+              rel="noopener"
+              href="/ghid"
+              aria-label="Ghid de utilizare"
+            >
+              Ghid
+            </a>
             <button
               title="Temă"
               onClick={() => {
@@ -1132,6 +1156,20 @@ export default function Home() {
             <i className="avatar">{initials(user.name)}</i>
           </div>
           <div className="content">
+            {role !== "owner" &&
+              d.licenses[0]?.expires_at?.slice(0, 10) <= date(30) && (
+                <p role="alert">
+                  Licența{" "}
+                  {Date.parse(d.licenses[0].expires_at) <= Date.now()
+                    ? "a expirat"
+                    : "expiră"}{" "}
+                  la{" "}
+                  {new Date(d.licenses[0].expires_at).toLocaleDateString(
+                    "ro-RO",
+                  )}
+                  . Contactează administratorul pentru reînnoire.
+                </p>
+              )}
             {(locked || error || pending > 0) && (
               <p role="alert">
                 {locked ? "Licență în mod citire. " : ""}

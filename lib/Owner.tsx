@@ -1,3 +1,4 @@
+import { Usage, subscription, renew } from "./commerce";
 import { vehicles } from "./categories";
 import { Devices, useDevices } from "./Devices";
 import { useEffect, useState } from "react";
@@ -290,6 +291,7 @@ const tabs = [
   "Activitate",
   "Recuperare",
   "Securitate",
+  "Consum",
 ];
 const states = [
   "Toate",
@@ -500,18 +502,24 @@ export function Owner({
         </div>
       </div>
       <div className="ownerTabs">
-        {[Building2, Wallet, ShieldCheck, Activity, Trash2, ShieldCheck].map(
-          (Icon, i) => (
-            <button key={i} aria-pressed={tab === i} onClick={() => go(i)}>
-              <Icon size={16} />
-              {tabs[i]}{" "}
-              {i === 5 && panel.pending > 0
-                ? " · " + panel.pending + " cereri"
-                : ""}{" "}
-              {(i === 2 && invites.length) || ""}
-            </button>
-          ),
-        )}
+        {[
+          Building2,
+          Wallet,
+          ShieldCheck,
+          Activity,
+          Trash2,
+          ShieldCheck,
+          SlidersHorizontal,
+        ].map((Icon, i) => (
+          <button key={i} aria-pressed={tab === i} onClick={() => go(i)}>
+            <Icon size={16} />
+            {tabs[i]}{" "}
+            {i === 5 && panel.pending > 0
+              ? " · " + panel.pending + " cereri"
+              : ""}{" "}
+            {(i === 2 && invites.length) || ""}
+          </button>
+        ))}
       </div>
       {error && <p role="alert">{error}</p>}
       {tab === 0 && (
@@ -561,8 +569,21 @@ export function Owner({
                   {states[status(l)]}
                 </span>,
                 l.expires_at.slice(0, 10),
-                l.max_instructors + " / " + l.max_vehicles,
+                <div>
+                  {l.max_instructors + " / " + l.max_vehicles}
+                  <small>
+                    {l.plan_name}
+                    {l.monthly_ron != null
+                      ? " · " +
+                        ron(l.monthly_ron * l.cycle_months) +
+                        (l.cycle_months === 12 ? "/an" : "/lună")
+                      : ""}
+                  </small>
+                </div>,
                 <div className="ops">
+                  <button onClick={() => open(subscription(l, sync))}>
+                    Abonament
+                  </button>
                   <button onClick={() => open(accountForm(l, sync))}>
                     Modifică
                   </button>
@@ -571,18 +592,17 @@ export function Owner({
                       edit(
                         l,
                         {
-                          expires_at: new Date(
-                            Math.max(Date.now(), Date.parse(l.expires_at)) +
-                              30 * 86400000,
-                          ).toISOString(),
+                          expires_at: renew(l),
                           grace_until: null,
                           status: "active",
                         },
-                        "Activezi și prelungești cu 30 zile",
+                        l.cycle_months === 12
+                          ? "Activezi și prelungești cu un an"
+                          : "Activezi și prelungești cu o lună",
                       )
                     }
                   >
-                    +30 zile
+                    {l.cycle_months === 12 ? "+1 an" : "+1 lună"}
                   </button>
                   <button
                     onClick={() =>
@@ -768,6 +788,7 @@ export function Owner({
           />
         </section>
       )}
+      {tab === 6 && <Usage d={d} />}
       {tab === 5 && (
         <>
           <Devices panel={panel} />

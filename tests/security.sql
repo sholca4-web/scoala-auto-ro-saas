@@ -11,8 +11,10 @@ insert into members(school_id,user_id,role_name,display_name) values
 insert into students(school_id,id,registration,surname,given_name,category) select id,id,'1','X','Y','B' from auth.users;
 set local role authenticated;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
+insert into storage.objects values('autopilot-ci',auth.uid()::text||'/'||auth.uid()::text||'.jpg','{"size":200}');
 insert into ci_copies values(auth.uid(),auth.uid(),'data:image/jpeg;base64,/9j/AAAAA');
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';
+do $$begin if exists(select from storage.objects) then raise exception 'CI storage leak';end if; begin perform business_stats();raise exception 'stats exposed';exception when insufficient_privilege then null;end;end$$;
 do $$begin if exists(select from ci_copies) then raise exception 'copie CI expusă instructorului'; end if; end$$;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000001';
 do $$begin if not exists(select from ci_copies) then raise exception 'CI inaccesibil'; end if; end$$;
@@ -145,6 +147,7 @@ insert into auth.sessions values(auth.uid(),auth.uid(),now(),now(),'test');
 insert into owners values(auth.uid());
 set local role authenticated;
 select provision_email(auth.uid(),'Test',null,sha256('abc'),3,3,now()+interval '14 days');
+select business_stats();
 do $$begin if not exists(select from schools where school_id=auth.uid()) or exists(select from admin_invites) or exists(select from managed_school_ids()) then raise exception 'unassigned school'; end if;end$$;
 update schools set name='Configured' where school_id=auth.uid();
 select invite_admin(auth.uid(),'admin@example.invalid');

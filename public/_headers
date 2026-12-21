@@ -4,3 +4,6 @@
   X-Frame-Options: DENY
 /sw.js
   Cache-Control: no-cache, must-revalidate
+
+/version.json
+  Cache-Control: no-store

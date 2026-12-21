@@ -250,13 +250,13 @@ export function Scan({
 }) {
   const [keep, remember] = useState(false);
   const [attached, attach] = useState(false);
-  function jpeg() {
+  function jpeg(store = false) {
     const img = source.current!,
       c = document.createElement("canvas");
     const angleRad = (angle * Math.PI) / 180;
     const w = img.width / zoom,
       h = img.height / zoom,
-      k = Math.min(1, 1800 / Math.max(w, h));
+      k = Math.min(1, (store ? 1500 : 1800) / Math.max(w, h));
     c.width = (angle % 180 ? h : w) * k;
     c.height = (angle % 180 ? w : h) * k;
     const ctx = c.getContext("2d")!;
@@ -273,7 +273,7 @@ export function Scan({
       w * k,
       h * k,
     );
-    return c.toDataURL("image/jpeg", 0.88);
+    return c.toDataURL("image/jpeg", store ? 0.8 : 0.88);
   }
 
   const [msg, set] = useState(""),
@@ -517,7 +517,7 @@ export function Scan({
       return;
     }
     if (keep) {
-      draft.photo = jpeg();
+      draft.photo = jpeg(true);
       draft.cnp = fields.cnp || existing || "";
       attach(true);
       remember(false);

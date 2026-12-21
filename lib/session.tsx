@@ -166,7 +166,7 @@ export function useSession() {
               .from(t)
               .select(
                 t === "licenses"
-                  ? "school_id,status,max_vehicles,max_instructors,expires_at,grace_until,archived_status"
+                  ? "school_id,status,max_vehicles,max_instructors,expires_at,grace_until,archived_status,plan_name,monthly_ron,cycle_months"
                   : "*",
               );
             if (u.school) q = q.eq("school_id", u.school);
