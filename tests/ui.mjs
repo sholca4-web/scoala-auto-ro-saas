@@ -38,18 +38,27 @@ try {
   await page.locator(".heading").getByText("Elev nou").click();
   const sample = await page.evaluate(() => {
     const c = document.createElement("canvas");
-    c.width = 900;
-    c.height = 580;
+    c.width = 1450;
+    c.height = 1100;
     const ctx = c.getContext("2d");
     ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, 900, 580);
+    ctx.fillRect(0, 0, 1450, 1100);
     ctx.font = "52px Arial";
     ctx.fillStyle = "black";
     ctx.fillText("CNP 1960523420017", 30, 100);
-    ctx.fillText("NUME POPESCU", 30, 190);
-    ctx.fillText("PRENUME ANA", 30, 280);
-    ctx.fillText("SPCLEP TEST", 30, 380);
-    ctx.fillText("21.03.22 - 23.05.2032", 30, 480);
+    [
+      "NUME / NOM / LAST NAME",
+      "POPESCU",
+      "PRENUME / PRENOM / FIRST NAME",
+      "ANA",
+      "LOCUL NASTERII / PLACE OF BIRTH",
+      "Jud. CJ Mun. CLUJ",
+      "DOMICILIU / DOMICILE / ADDRESS",
+      "Jud. SV Mun. SUCEAVA",
+      "Str. LUNGA Nr. 12 Bl. 4 Sc. A Et. 2 Ap. 8",
+      "SPCLEP TEST",
+      "21.03.22 - 23.05.2032",
+    ].forEach((line, i) => ctx.fillText(line, 30, 180 + i * 80));
     return c.toDataURL().split(",")[1];
   });
   await page.locator("input[type=file]").setInputFiles({
@@ -60,8 +69,29 @@ try {
   await page
     .getByText("Completează fișa", { exact: true })
     .waitFor({ timeout: 20000 });
-  assert.equal(await page.inputValue("[name=cnp]"), "");
+  for (const [key, value] of Object.entries({
+    cnp: "1960523420017",
+    sex: "M",
+    given_name: "ANA",
+    surname: "POPESCU",
+    county: "SV",
+    city: "SUCEAVA",
+    street: "LUNGA",
+    house: "12",
+    block: "4",
+    stairs: "A",
+    floor: "2",
+    flat: "8",
+    birthCounty: "CJ",
+    birthCity: "CLUJ",
+  }))
+    assert.equal(await page.inputValue("[name=" + key + "]"), value, key);
+  await page.fill("[name=house]", "12A");
+  await page.getByLabel("Verifică Prenume", { exact: true }).fill("ANA-MARIA");
+  assert.equal(await page.inputValue("[name=given_name]"), "ANA-MARIA");
+  await page.getByLabel("Verifică Prenume", { exact: true }).fill("ANA");
   await click("Completează fișa");
+  assert.equal(await page.inputValue("[name=house]"), "12A");
   await page.getByText(/câmpuri preluate/).waitFor({ timeout: 20000 });
   assert.equal(await page.inputValue("[name=cnp]"), "1960523420017");
   assert.equal(await page.inputValue("[name=surname]"), "POPESCU");

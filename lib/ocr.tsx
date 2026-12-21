@@ -4,6 +4,7 @@ import { CopyDraft, printCI, SavedCI } from "./ci-copy";
 import { db } from "./session";
 type Values = Record<string, string>;
 const labels: Values = {
+  country: "Țara domiciliului",
   citizenship: "Cetățenie",
   birthCountry: "Țara nașterii",
   surname: "Nume",
@@ -88,40 +89,40 @@ export function parseCI(raw: string) {
     .split("\n")
     .map((x) => x.trim())
     .filter(Boolean);
-  const get = (label: RegExp) => {
-    const i = lines.findIndex((x) => label.test(x));
-    if (i < 0) return "";
-    const value = lines[i]
-      .replace(label, "")
-      .replace(
-        /^(?:[ :./|-]*(?:SURNAME|GIVEN NAMES?|FIRST NAMES?|PR[EÉ]NOMS?|NOM|ADDRESS|DOMICILE|PLACE OF BIRTH|LIEU DE NAISSANCE)\b)+/,
-        "",
-      )
-      .replace(/^[\s:./-]+/, "");
-    if (
-      !value ||
-      /SURNAME|PR[EÉ]NOM|GIVEN NAME|FIRST NAME|NOM\b|ADDRESS|DOMICILE|ISSUED BY|DELIVR|PLACE OF BIRTH/.test(
-        value,
-      )
-    )
-      return lines[i + 1] || "";
-    return value;
-  };
-  const name = (key: string, label: RegExp, alt?: string) => {
-    for (const v of [get(label), alt?.replace(/</g, " ") || ""]) {
-      if (
-        /^[A-ZĂÂÎȘȚ][A-ZĂÂÎȘȚ '’-]{1,60}$/.test(v) &&
-        !/^(PRENUME|NUME|SEX|CNP|CETĂȚENIE|DOMICILIU|ROMÂNIA)\b/.test(v)
-      )
-        return put(key, v);
+  const last = /\b(?:NUME(?:LE)?|SURNAME|LAST\s*NAME|FAMILY\s*NAME|NOM)\b/;
+  const first =
+    /\b(?:PRENUME(?:LE)?|GIVEN\s*NAMES?|FIRST\s*NAMES?|PR[EÉ]NOMS?)\b/;
+  const header =
+    /^(?:\d+[. ]+)?(?:NUME|PRENUME|SEX|CNP|CET[ĂA][ȚT]EN|DOMICILI|ROM[ÂA]NIA|LOC(?:UL)? NA|DATA |EMIS |VALABIL|NATIONALITY|SERIA|IDROU)/;
+  function name(key: string, label: RegExp, alt?: string) {
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(label);
+      if (!m) continue;
+      for (let j = i; j <= i + 3 && j < lines.length; j++) {
+        let v = j === i ? lines[j].slice(m.index! + m[0].length) : lines[j];
+        v = v
+          .replace(
+            /(?:LAST|FIRST|FAMILY|GIVEN)\s*NAMES?|SURNAME|PR[EÉ]NOMS?|\bNOM\b|\b(?:LAST|FIRST|NAMES?|GIVEN)\b/g,
+            " ",
+          )
+          .split(/\b(?:PRENUME|CET[ĂA][ȚT]ENIE|SEX|CNP|LOCUL)\b/)[0]
+          .replace(/^[^A-ZĂÂÎȘȚ]+|[^A-ZĂÂÎȘȚ]+$/g, "")
+          .replace(/\s+/g, " ");
+        if (!v) continue;
+        if (header.test(v) || last.test(v) || first.test(v)) break;
+        if (
+          /^[A-ZĂÂÎȘȚ][A-ZĂÂÎȘȚ '’-]{1,60}$/.test(v) &&
+          !/\b(?:FIRST|LAST|NAME|NAMES|GIVEN|SURNAME|FAMILY|NOM|PRENOM|ROM[ÂA]N[ĂA])\b/.test(
+            v,
+          )
+        )
+          return put(key, v);
+      }
     }
-  };
-  name("surname", /^(?:\d+[. ]+)?(?:NUME(?:LE)?|SURNAME)\b/, mrz?.[1]);
-  name(
-    "given_name",
-    /^(?:\d+[. ]+)?(?:PRENUME(?:LE)?|GIVEN NAMES?)\b/,
-    mrz?.[2],
-  );
+    if (alt) put(key, alt.replace(/</g, " "));
+  }
+  name("surname", last, mrz?.[1]);
+  name("given_name", first, mrz?.[2]);
   put("ci_series", t.match(/\bSERIA\s*[:.]?\s*([A-Z]{2})\b/)?.[1]);
   put(
     "ci_number",
@@ -182,26 +183,67 @@ export function parseCI(raw: string) {
     put("issued_on", valid[0]);
     put("expires_on", valid[1]);
   }
-  const addr =
-    get(/^DOMICILIU(?:L)?\b/) ||
-    lines.find(
-      (l, i) =>
-        /^JUD[. ]/.test(l) && /^(STR|BD|CALEA|ALEEA)/.test(lines[i + 1] || ""),
-    );
-  if (/\bROM[ÂA]N[ĂA]\b/.test(t)) put("citizenship", "ROMÂNĂ");
+  if (/ROM[ÂA]N[ĂA](?![A-ZĂÂÎȘȚ])/.test(t)) put("citizenship", "ROMÂNĂ");
   if (!out.sex)
-    put("sex", t.match(/\bSEX(?:E)?(?:\s*\/\s*SEX[E]?)*[ :]+([MF])\b/)?.[1]);
-
-  if (addr && !/^EMIS|^ELIBERAT/.test(addr)) {
-    const next = lines[lines.findIndex((l) => l.endsWith(addr)) + 1];
     put(
-      "address",
-      addr +
-        (/^STR\.|^STRADA |^BD\.|^CALEA |^ALEEA /.test(next || "")
-          ? " " + next
-          : ""),
+      "sex",
+      t.match(
+        /\bSEX(?:UL|E)?(?:[\s/|:.-]+SEX(?:E)?)*[\s/|:.-]+([MF])\b/,
+      )?.[1] ||
+        lines.find(
+          (l, i) =>
+            /^[MF]$/.test(l) &&
+            lines.slice(Math.max(i - 2, 0), i).some((v) => /\bSEX/.test(v)),
+        ) ||
+        t.match(/\bROM[ÂA]N[ĂA]\s+([MF])\b/)?.[1],
     );
+  const birthLabel =
+    /\b(?:LOC(?:UL)? NA[ȘS]TERII|LIEU DE NAISSANCE|PLACE OF BIRTH)\b/;
+  const home = /\b(?:DOM[I1]C[I1]L[I1]U(?:L)?|DOMICILE|ADRES[AĂ]|ADDRESS)\b/;
+  const street =
+    /\b(?:STRADA|STR|BD|B-DUL|BDUL|BULEVARDUL|CALEA|ALEEA|[ȘS]OS(?:EAUA)?|INTRAREA)[. ]+/;
+  const clean = (v: string) =>
+    v
+      .replace(/[|,;]+/g, " ")
+      .replace(/([a-zĂÂÎȘȚ0-9])\.(?=[A-ZĂÂÎȘȚ0-9])/gi, "$1. ")
+      .replace(/\s+/g, " ")
+      .trim();
+  function area(label: RegExp, stop: RegExp) {
+    const i = lines.findIndex((l) => label.test(l));
+    if (i < 0) return "";
+    const parts = [];
+    for (let j = i; j < Math.min(lines.length, i + 5); j++) {
+      const l = lines[j],
+        stopAt = l.search(stop);
+      let piece = stopAt < 0 ? l : l.slice(0, stopAt);
+      if (j === i) piece = piece.slice(piece.search(label));
+      piece = piece
+        .replace(label, "")
+        .replace(label, "")
+        .replace(label, "")
+        .replace(/^[^A-ZĂÂÎȘȚ0-9]+/, "");
+      if (piece) parts.push(piece);
+      if (stopAt >= 0) break;
+    }
+    return clean(parts.join(" "));
   }
+  const end =
+    /\b(?:ELIBERAT|EMIS|DELIVR|ISSUED|VALID|VALABIL|SPCLEP|SPCEP|IDROU|CNP|EXPIR)|\d{2}[./-]\d{2}[./-]\d{2}/;
+  let addr = area(home, end);
+  if (!addr) {
+    const i = lines.findIndex((l) => street.test(l));
+    if (i >= 0)
+      addr = clean(
+        [
+          i > 0 && /\b(?:JUD|MUN|SAT|COM|SECTOR)\b/.test(lines[i - 1])
+            ? lines[i - 1]
+            : "",
+          lines[i],
+          /^(?:NR|BL|SC|ET|AP)\b/.test(lines[i + 1] || "") ? lines[i + 1] : "",
+        ].join(" "),
+      );
+  }
+  if (addr) put("address", addr);
   const authority = t.match(
     /\b(?:S[. ]*P[. ]*C[. ]*(?:L[. ]*)?E[. ]*P|D[. ]*(?:G[. ]*)?E[. ]*P(?:[. ]*A[. ]*B[. ]*D)?|D[. ]*L[. ]*E[. ]*P)\.? *(?:\n(?=[A-ZĂÂÎȘȚ]))?[A-ZĂÂÎȘȚ .’'-]+/,
   );
@@ -213,24 +255,30 @@ export function parseCI(raw: string) {
         .split(/VALABIL|VALIDIT|EXPIR|EMIS LA/)[0]
         .replace(/[ .-]+$/, ""),
     );
-  const loc = get(/^LOC(?:UL)? NA[ȘS]TERII/);
-  if (/ROM[ÂA]NIA/.test(loc)) put("birthCountry", "ROMÂNIA");
-  put("birthCity", loc.match(/(?:MUN|ORAȘ|COM|SAT)[. ]+([A-ZĂÂÎȘȚ -]+)/)?.[1]);
-  put("birthCounty", loc.match(/JUD[. ]+([A-ZĂÂÎȘȚ-]+)/)?.[1]);
-  const address = out.address || "";
-  put("county", address.match(/\bJUD[. ]+([A-ZĂÂÎȘȚ-]+)/)?.[1]);
-  put(
-    "city",
-    address.match(
-      /\b(?:MUN|ORAȘ|ORAS|COM|SAT)[. ]+(.+?)(?=\s+(?:STR|BD|NR|BL)\b|,|$)/,
-    )?.[1],
+  const loc = area(birthLabel, home);
+  function place(v: string, birth: boolean) {
+    const county = v.match(
+      /\b(?:JUD(?:E[ȚT]UL)?|SECTOR(?:UL)?|SECT)[. ]+([A-ZĂÂÎȘȚ0-9-]+)/,
+    )?.[1];
+    put(birth ? "birthCounty" : "county", county);
+    const city =
+      v
+        .split(street)[0]
+        .match(
+          /\b(?:MUN(?:ICIPIUL)?|ORA[ȘS](?:UL)?|COM(?:UNA)?|SAT(?:UL)?|LOC(?:ALITATEA)?)[. ]+(.+?)(?= (?:NR|BL|SECTOR|JUD|COM|SAT|STR)\b|$)/,
+        )?.[1] || v.match(/BUCURE[ȘS]TI/)?.[0];
+    put(birth ? "birthCity" : "city", city);
+    if (/ROM[ÂA]NIA/.test(v))
+      put(birth ? "birthCountry" : "country", "ROMÂNIA");
+  }
+  place(loc, true);
+  place(addr, false);
+  const address = addr || "";
+  put("street", address.split(street)[1]?.split(/\s+(?:NR|BL|SC|ET|AP)\b/)[0]);
+  const born = dateText.match(
+    /(?:DATA NA[ȘS]TERII|DATE OF BIRTH|DATE DE NAISSANCE)[^\d]{0,55}(\d{2})\.(\d{2})\.(\d{4})/,
   );
-  put(
-    "street",
-    address.match(
-      /\b(?:STRADA|STR|BD|CALEA|ALEEA)[. ]+(.+?)(?=\s+(?:NR|BL)\b|,|$)/,
-    )?.[1],
-  );
+  if (!out.birth && born) put("birth", iso(+born[3], +born[2], +born[1]));
   for (const [k, tag] of Object.entries({
     house: "NR",
     block: "BL",
@@ -301,6 +349,37 @@ export function Scan({
     stream.current = null;
     camera(false);
   }
+  const imported = useRef<Values>({});
+  function syncFields(values: Values) {
+    const f = root.current?.closest("form");
+    if (!f) return 0;
+    const cnp = (f.elements.namedItem("cnp") as HTMLInputElement)?.value;
+    if (cnp && cnp !== imported.current.cnp && values.cnp && cnp !== values.cnp)
+      return 0;
+    for (const key of new Set([
+      ...Object.keys(imported.current),
+      ...Object.keys(values),
+    ])) {
+      const input = f.elements.namedItem(key) as HTMLInputElement | null;
+      if (!input) continue;
+      if (input.value !== (imported.current[key] ?? "")) continue;
+      input.value = values[key]?.trim() || "";
+      if (input.value) imported.current[key] = input.value;
+      else delete imported.current[key];
+    }
+    const count = Object.keys(imported.current).length;
+    if (count) f.dataset.dirty = "1";
+    return count;
+  }
+  function discard() {
+    syncFields({});
+    imported.current = {};
+    review({});
+  }
+  function correct(next: Values) {
+    if (!existingStudent) syncFields(next);
+    review(next);
+  }
   function clear() {
     seq.current++;
     stop();
@@ -310,7 +389,7 @@ export function Scan({
     auto.current = false;
     remember(false);
     source.current = null;
-    review({});
+    discard();
     show(false);
     set("");
     scale(1);
@@ -410,7 +489,7 @@ export function Scan({
   async function scan() {
     const n = ++seq.current;
     wait(true);
-    review({});
+    discard();
     set("Se citește imaginea pe acest dispozitiv…");
     try {
       const { createWorker } = await import("tesseract.js");
@@ -429,9 +508,16 @@ export function Scan({
       if (n !== seq.current) return;
       const detected = parseCI(data.text);
       const missing = () =>
-        ["issuer", "issued_on", "expires_on", "address", "birthCity"].some(
-          (key) => !detected[key],
-        );
+        [
+          "issuer",
+          "issued_on",
+          "expires_on",
+          "address",
+          "birthCity",
+          "sex",
+          "city",
+          "street",
+        ].some((key) => !detected[key]);
       if (
         !detected.cnp ||
         !detected.surname ||
@@ -462,6 +548,8 @@ export function Scan({
         if (n !== seq.current) return;
         const extra = parseCI(lower.data.text);
         for (const key of [
+          "sex",
+          "country",
           "issuer",
           "issued_on",
           "expires_on",
@@ -479,7 +567,7 @@ export function Scan({
         ])
           if (extra[key]) detected[key] ||= extra[key];
       }
-      review({
+      const proposed: Values = {
         surname: "",
         given_name: "",
         cnp: "",
@@ -488,11 +576,16 @@ export function Scan({
         expires_on: "",
         address: "",
         ...detected,
-      });
+      };
+      review(proposed);
+      const filled = existingStudent ? 0 : syncFields(proposed);
       set(
-        Object.keys(detected).length
-          ? "Verifică datele și apasă „Completează fișa”. Rubricile existente se păstrează."
-          : "Nu am identificat datele. Rotește, decupează sau refă fotografia fără reflexii.",
+        filled
+          ? filled +
+              " câmpuri completate în fișă. Verifică datele înainte de salvare."
+          : Object.keys(detected).length
+            ? "Verifică datele și apasă „Completează fișa”. Rubricile existente se păstrează."
+            : "Nu am identificat datele. Rotește, decupează sau refă fotografia fără reflexii.",
       );
     } catch {
       if (n === seq.current)
@@ -510,7 +603,12 @@ export function Scan({
   function apply() {
     const f = root.current!.closest("form")!;
     const existing = (f.elements.namedItem("cnp") as HTMLInputElement)?.value;
-    if (existing && fields.cnp && existing !== fields.cnp) {
+    if (
+      existing &&
+      existing !== imported.current.cnp &&
+      fields.cnp &&
+      existing !== fields.cnp
+    ) {
       set(
         "CNP-ul din fișă diferă de cel citit. Verifică dacă ai selectat elevul corect.",
       );
@@ -522,15 +620,8 @@ export function Scan({
       attach(true);
       remember(false);
     }
-    let count = 0;
-    for (const [k, v] of Object.entries(fields)) {
-      const input = f.elements.namedItem(k) as HTMLInputElement;
-      if (input && !input.value && v.trim()) {
-        input.value = v.trim();
-        count++;
-      }
-    }
-    if (count) f.dataset.dirty = "1";
+    const count = syncFields(fields);
+    imported.current = {};
     clear();
     set(count + " câmpuri preluate. Verifică manual înainte de salvare.");
   }
@@ -619,12 +710,12 @@ export function Scan({
       )}
       <canvas hidden={!ready} ref={preview} />
       {ready && !busy && (
-        <div className="ops" onChange={() => review({})}>
+        <div className="ops" onChange={discard}>
           <button
             type="button"
             onClick={() => {
               turn((angle + 90) % 360);
-              review({});
+              discard();
             }}
           >
             Rotește 90°
@@ -695,9 +786,9 @@ export function Scan({
                   value={v}
                   onChange={(e) => {
                     const value = e.target.value;
-                    if (k !== "cnp") return review({ ...fields, [k]: value });
+                    if (k !== "cnp") return correct({ ...fields, [k]: value });
                     const derived = validCnp(value) ? parseCI(value) : {};
-                    review({
+                    correct({
                       ...fields,
                       cnp: value,
                       birth: derived.birth || "",
