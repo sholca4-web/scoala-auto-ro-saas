@@ -35,3 +35,24 @@ assert.equal(
 assert.equal(detect("Carte de identitate").kind, "ci");
 assert.equal(detect("Permis de conducere\n5. AB123456").number, "AB123456");
 assert.equal(detect("Text neidentificat").kind, "");
+import { parsePermit } from "../lib/dossier.ts";
+const permit = parsePermit(
+  "1. TEST\n2. ANA\n3. 20.10.1999 TEST\n4a. 20.10.2020 4b. 20.10.2030\n4c. SPC TEST\n5. AB111111\n9. AM B1 B",
+);
+assert.deepEqual(permit, {
+  surname: "TEST",
+  given_name: "ANA",
+  birth: "1999-10-20",
+  permitDate: "2020-10-20",
+  permitExpires: "2030-10-20",
+  permitBy: "SPC TEST",
+  permitNo: "AB111111",
+  prior: "AM; B1; B",
+});
+const skoda = { category: "B", vin: "TMBZZZ5EZ12345678" };
+assert.equal(vehicleImage(skoda, [], "default"), "/apex/octavia.webp");
+for (const entry of [
+  { ...skoda, vin: "" },
+  { ...skoda, category: "CE" },
+])
+  assert.equal(vehicleImage(entry, [], "default"), "default");

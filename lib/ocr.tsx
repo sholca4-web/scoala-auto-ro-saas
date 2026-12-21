@@ -1,9 +1,15 @@
+import { detect, parsePermit } from "./dossier";
 import { useEffect, useRef, useState } from "react";
 import type { Worker } from "tesseract.js";
 import { CopyDraft, printCI, SavedCI } from "./ci-copy";
 import { db } from "./session";
 type Values = Record<string, string>;
 const labels: Values = {
+  permitNo: "Număr permis",
+  permitBy: "Autoritatea emitentă",
+  permitDate: "Data emiterii permisului",
+  permitExpires: "Expirare permis",
+  prior: "Categorii deținute",
   country: "Țara domiciliului",
   citizenship: "Cetățenie",
   birthCountry: "Țara nașterii",
@@ -374,6 +380,7 @@ export function Scan({
   draft: CopyDraft;
   existingStudent: boolean;
 }) {
+  const [permit, mode] = useState(false);
   const [keep, remember] = useState(false);
   const [attached, attach] = useState(false);
   function jpeg(store = false) {
@@ -459,7 +466,7 @@ export function Scan({
     snapshot({});
   }
   function correct(next: Values) {
-    if (!existingStudent) syncFields(next);
+    if (!permit && !existingStudent) syncFields(next);
     review(next);
   }
   function clear() {
@@ -588,6 +595,47 @@ export function Scan({
       worker.current = w;
       const { data } = await w.recognize(preview.current!);
       if (n !== seq.current) return;
+      const kind = detect(data.text).kind;
+      if (permit && kind === "ci") {
+        set(
+          "Ai fotografiat un buletin. Selectează Buletin / CI și reia citirea.",
+        );
+        return;
+      }
+      if (permit || kind === "permit") {
+        mode(true);
+        const result = parsePermit(data.text);
+        if (
+          !result.permitNo ||
+          !result.prior ||
+          !result.permitBy ||
+          !result.permitExpires
+        ) {
+          const { PSM } = await import("tesseract.js");
+          await w.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+          const more = await w.recognize(preview.current!, {
+            rotateAuto: true,
+          });
+          if (n !== seq.current) return;
+          for (const [k, v] of Object.entries(parsePermit(more.data.text)))
+            result[k] ||= v;
+        }
+        review({
+          surname: "",
+          given_name: "",
+          birth: "",
+          permitNo: "",
+          permitBy: "",
+          permitDate: "",
+          permitExpires: "",
+          prior: "",
+          ...result,
+        });
+        set(
+          "Verifică titularul, numărul, datele și categoriile înainte de preluare.",
+        );
+        return;
+      }
       const detected = parseCI(data.text);
       const missing = () =>
         [
@@ -666,6 +714,10 @@ export function Scan({
         if (n !== seq.current) return;
       }
       const proposed: Values = {
+        ci_series: "",
+        ci_number: "",
+        sex: "",
+        birth: "",
         surname: "",
         given_name: "",
         cnp: "",
@@ -732,6 +784,66 @@ export function Scan({
   function apply() {
     const f = root.current!.closest("form")!;
     const existing = (f.elements.namedItem("cnp") as HTMLInputElement)?.value;
+    if (permit) {
+      const input = (k: string) => f.elements.namedItem(k) as HTMLInputElement;
+      const norm = (x: string) =>
+        x
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "");
+      if (
+        ["surname", "given_name", "birth"].some(
+          (k) =>
+            input(k).value &&
+            fields[k] &&
+            norm(input(k).value) !== norm(fields[k]),
+        )
+      ) {
+        set("Titular diferit. Verifică numele și data nașterii.");
+        return;
+      }
+      if (!fields.permitNo?.trim()) {
+        set("Verifică numărul permisului.");
+        return;
+      }
+      if (
+        fields.permitExpires &&
+        fields.permitDate &&
+        fields.permitExpires < fields.permitDate
+      ) {
+        set("Verifică perioada de valabilitate.");
+        return;
+      }
+      const vals: Values = { ...fields, license: "Dețin permis" };
+      const diff = Object.keys(vals).filter(
+        (k) =>
+          vals[k] && input(k).value && norm(input(k).value) !== norm(vals[k]),
+      );
+      if (
+        diff.length &&
+        !confirm(
+          "Înlocuiești datele existente?\n" +
+            diff
+              .map(
+                (k) =>
+                  (labels[k] || "Permis") +
+                  " · " +
+                  input(k).value +
+                  " → " +
+                  vals[k],
+              )
+              .join("\n"),
+        )
+      )
+        return;
+      for (const [k, v] of Object.entries(vals))
+        if (v && (!input(k).value || diff.includes(k))) input(k).value = v;
+      f.dataset.dirty = "1";
+      clear();
+      set("Permis preluat. Verifică fișa și salvează.");
+      return;
+    }
     if (
       existing &&
       existing !== imported.current.cnp &&
@@ -783,8 +895,27 @@ export function Scan({
   return (
     <div ref={root} className="idscan">
       <div className="ops">
+        {["Buletin / CI", "Permis de conducere"].map((label, i) => (
+          <button
+            type="button"
+            className={permit === !!i ? "primary" : "secondary"}
+            key={i}
+            aria-pressed={permit === !!i}
+            disabled={busy}
+            onClick={() => {
+              if (permit !== !!i) {
+                clear();
+                mode(!!i);
+              }
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="ops">
         <button type="button" onClick={start} disabled={busy}>
-          Fotografiază CI
+          {permit ? "Fotografiază permisul" : "Fotografiază CI"}
         </button>
         <button
           type="button"
@@ -824,10 +955,12 @@ export function Scan({
         )}
       </div>
       <small>
-        Citire locală. Copia se păstrează doar dacă alegi să o atașezi.
+        {permit
+          ? "Fotografiază fața permisului, inclusiv rubrica 9. Imaginea se prelucrează local."
+          : "Citire locală. Copia se păstrează doar dacă alegi să o atașezi."}
       </small>
       {existingStudent && <SavedCI draft={draft} />}
-      {ready && (
+      {ready && !permit && (
         <button type="button" onClick={() => printCI(jpeg())}>
           Tipărește fotografia CI
         </button>
@@ -922,12 +1055,17 @@ export function Scan({
       <p role="status">{msg}</p>
       {!!Object.keys(fields).length && (
         <>
-          {!fields.cnp && (
+          <strong>
+            {Object.values(fields).filter((v) => v?.trim()).length} din{" "}
+            {Object.keys(fields).length} rubrici completate · verifică datele
+            înainte de preluare
+          </strong>
+          {!permit && !fields.cnp && (
             <p role="alert">
               CNP necitit sau invalid. Introdu cele 13 cifre ori reia citirea.
             </p>
           )}
-          {existingStudent && (
+          {existingStudent && !permit && (
             <div className="folderTool">
               <b>Compară cu fișa cursantului</b>
               {Object.keys(before)
@@ -968,7 +1106,13 @@ export function Scan({
                 {labels[k]}
                 <input
                   type={
-                    ["issued_on", "expires_on", "birth"].includes(k)
+                    [
+                      "issued_on",
+                      "expires_on",
+                      "birth",
+                      "permitDate",
+                      "permitExpires",
+                    ].includes(k)
                       ? "date"
                       : "text"
                   }
@@ -989,7 +1133,7 @@ export function Scan({
               </label>
             ))}
           </div>
-          {db && (
+          {db && !permit && (
             <label>
               <input
                 type="checkbox"
@@ -1011,7 +1155,7 @@ export function Scan({
             disabled={!!fields.cnp && !validCnp(fields.cnp)}
             onClick={apply}
           >
-            Completează fișa
+            {permit ? "Preia permisul" : "Completează fișa"}
           </button>
         </>
       )}

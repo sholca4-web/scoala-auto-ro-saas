@@ -117,6 +117,7 @@ export function studentForm(
     permitNo: ["Nr. permis"],
     permitBy: ["Eliberat de"],
     permitDate: ["Data permisului", "date"],
+    permitExpires: ["Expirare permis", "date"],
     cancelYear: ["An anulare", "number"],
     targetKm: ["Kilometri necesari pentru categorie", "number"],
     ren: ["Nr. Registrul Electronic Național"],

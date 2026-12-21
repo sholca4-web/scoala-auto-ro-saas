@@ -1,3 +1,4 @@
+import { Copilot } from "../lib/Copilot";
 import { Inspector } from "../lib/DossierTools";
 import { vehicleImage } from "../lib/VehiclePhoto";
 import { Hub, Logo, useModules } from "../lib/Platform";
@@ -2361,6 +2362,53 @@ export default function Home() {
             }}
           />
         )}
+        {(staff || role === "instructor") && flags.assistant !== false && (
+          <Copilot
+            key={user.key}
+            d={d}
+            staff={staff}
+            write={write}
+            voice={flags.voice !== false}
+            alerts={alerts}
+            run={({ kind, id, day: delta = 0, time }) => {
+              const s = active.find((x) => x.id === id);
+              if (id && !s) return notice("Elevul nu mai este disponibil.");
+              if (kind === "alerts") return alertsPage();
+              if (kind === "calendar") {
+                go(2);
+                move(delta);
+                return;
+              }
+              if (kind === "book" && write) {
+                const f = booking(d, date(delta), save);
+                f.initial = {
+                  ...f.initial,
+                  ...(s ? { student_id: s.id } : {}),
+                  ...(time ? { start: date(delta) + "T" + time } : {}),
+                };
+                open(f);
+                return;
+              }
+              if (kind === "fleet") return go(4);
+              if (kind === "students") return go(1);
+              if (kind === "find" && s) {
+                go(1);
+                search(full(s));
+                return;
+              }
+              if (!staff) return;
+              if (kind === "missing") {
+                go(3);
+                filterFolder("missing");
+                return;
+              }
+              if (kind === "groups") return go(10);
+              if (kind === "docs" && s) return editDoc(s.id);
+              if (write && kind === "edit" && s) return pupil(s);
+              if (write && kind === "new") pupil();
+            }}
+          />
+        )}
         {form && (
           <Dialog
             key={form.initial?.studentKey || form.title}
@@ -2409,7 +2457,7 @@ export default function Home() {
         plate: ["Număr"],
         category: ["Categorie", options(available(d, v?.category))],
         slot: ["Slot", "number", true],
-        vin: ["Serie șasiu (VIN)"],
+        vin: ["Serie șasiu (VIN)", "text", true],
         make: ["Marcă · verifică sugestia VIN", "text", true],
         model: ["Model · verifică sugestia sau completează", "text", true],
         photo: ["Fotografie model", "vehiclePhoto", true],

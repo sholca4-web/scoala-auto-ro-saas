@@ -67,5 +67,25 @@ export function vehicleImage(v: any, all: any[], fallback: string) {
         norm(x.model) === norm(v.model),
     );
   const photo = v?.photo || same?.photo;
-  return photo?.startsWith("data:image/webp;base64,") ? photo : fallback;
+  if (photo?.startsWith("data:image/webp;base64,")) return photo;
+  const vin = v?.vin?.trim().toUpperCase() || "";
+  if (v?.category !== "B" || !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin))
+    return fallback;
+  const model =
+    norm(v.model) || norm(series[vin.slice(0, 3) + vin.slice(6, 8)]);
+  const make = norm(v.make) || norm(makes[vin.slice(0, 3)]);
+  const library: Record<string, Record<string, string>> = {
+    volkswagen: { passat: "passat", golf: "0", polo: "0" },
+    skoda: { octavia: "octavia", superb: "octavia", fabia: "0" },
+    audi: { a3: "a4", a4: "a4", a6: "a4" },
+    dacia: { logan: "logan", duster: "duster" },
+    renault: { clio: "clio" },
+    bmw: { "3": "bmw", "seria 3": "bmw", "series 3": "bmw" },
+  };
+  const options =
+    library[make === "vw" ? "volkswagen" : make === "škoda" ? "skoda" : make];
+  const key =
+    options &&
+    Object.keys(options).find((k) => model === k || model?.startsWith(k + " "));
+  return key ? "/apex/" + options[key] + ".webp" : fallback;
 }
