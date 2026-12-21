@@ -717,3 +717,108 @@ body:has(.shade, .folio, .studio) .pilotChat {
     display: none;
   }
 }
+.spiral {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 32px 9vw;
+  background: #091628 url(/apex/spiral.webp) 70% center/cover no-repeat;
+}
+.spiral .login {
+  color-scheme: light;
+  --ink: #131925;
+  --accent: #963600;
+  --paper: #fff;
+  --line: #647080;
+  color: var(--ink);
+  width: min(416px, 100%);
+  margin: 0;
+  padding: 36px;
+  border-radius: 30px;
+  border: 1px solid #ffffff85;
+  background: linear-gradient(145deg, #ffffffd1, #ffffff99);
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
+  box-shadow:
+    0 20px 70px #0004,
+    inset 0 1px #fff3;
+}
+.spiral .brand {
+  color: #121922;
+  padding: 0;
+}
+.spiral .brand em {
+  background: #ffdfca;
+  color: #a23a03;
+}
+.spiral h2 {
+  margin: 32px 0 20px;
+  font-size: 30px;
+}
+.spiral label {
+  display: block;
+  color: #182132;
+  font-size: 14px;
+  margin-top: 16px;
+}
+.spiral .login input {
+  display: block;
+  width: 100%;
+  margin: 7px 0 0;
+  background: #ffffff65;
+  border: 1px solid #22314a61;
+  color: #131925;
+  font-size: 16px;
+}
+.spiral input::placeholder {
+  color: #4a5260;
+}
+.spiral .login button:not(.primary, .available) {
+  color: #111927;
+  background: transparent;
+}
+.spiral .login .secondary {
+  border: 1px solid #26364866;
+}
+.spiral footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  gap: 6px;
+  font-size: 12px;
+}
+.spiral .login footer button {
+  margin: 0;
+  padding: 0;
+}
+.spiral .login footer a {
+  color: #172130;
+  text-underline-offset: 3px;
+}
+@media (max-width: 740px) {
+  .spiral {
+    padding: clamp(130px, 27svh, 250px) 14px 18px;
+    justify-content: center;
+    align-items: flex-start;
+    background-image:
+      linear-gradient(transparent 22svh, #091628 34svh), url(/apex/spiral.webp);
+    background-position:
+      center top,
+      95% top;
+    background-size:
+      100% 100%,
+      auto 34svh;
+  }
+  .spiral .login {
+    padding: 24px;
+    background: linear-gradient(140deg, #ffffffeb, #ffffffbf);
+  }
+  .spiral h2 {
+    margin-top: 20px;
+    font-size: 26px;
+  }
+}

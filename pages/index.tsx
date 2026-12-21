@@ -239,94 +239,111 @@ export default function Home() {
     );
   if (!user)
     return (
-      <div className="login">
-        {logo}
-        <Updates blocked={busy} />
-        {db && (
-          <>
-            <div className="login-scene" />
-            <p>
-              <a href="/prezentare">Prezentare și demonstrație</a> ·{" "}
-              <a href="/ghid">Ghid</a>
-            </p>
-          </>
-        )}
-        {db && !choices.length && <h2>Intră în cont</h2>}
-        {db && choices.length > 0 ? (
-          <>
-            <h2>Alege școala</h2>
-            {choices.map((m) => (
-              <button
-                disabled={busy}
-                className="secondary"
-                key={m.school_id}
-                onClick={() =>
-                  login(undefined, undefined, m.school_id).catch((e) =>
-                    notice(e.message),
-                  )
-                }
-              >
-                {m.name} ·{" "}
-                {m.school_id === "owner" ? "SaaS" : m.school_id.slice(-8)}
-              </button>
-            ))}
-            <p>{error}</p>
-            <button onClick={logout}>Deconectare</button>
-          </>
-        ) : (
-          db && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData(e.currentTarget);
-                if (signup) {
-                  db!.auth
-                    .signUp({
-                      email: String(f.get("email")),
-                      password: String(f.get("password")),
-                      options: { emailRedirectTo: location.origin },
-                    })
-                    .then(({ error }) => {
-                      notice(
-                        error?.message ||
-                          "Verifică e-mailul pentru confirmare, apoi conectează-te.",
-                      );
-                      if (!error) register(false);
-                    });
-                  return;
-                }
-                login(String(f.get("email")), String(f.get("password"))).catch(
-                  (e) => notice(e.message),
-                );
-              }}
-            >
-              <input name="email" placeholder="E-mail" type="email" required />
-              <input
-                name="password"
-                placeholder="Parolă"
-                type="password"
-                required
-              />
-
-              <button disabled={busy} className="primary">
-                {signup ? "Creează cont" : "Autentificare"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  register(!signup);
-                  notice("");
+      <main className="spiral">
+        <div className="login">
+          {logo}
+          {db && !choices.length && (
+            <h2>{signup ? "Creează cont" : "Intră în cont"}</h2>
+          )}
+          {db && choices.length > 0 ? (
+            <>
+              <h2>Alege școala</h2>
+              {choices.map((m) => (
+                <button
+                  disabled={busy}
+                  className="secondary"
+                  key={m.school_id}
+                  onClick={() =>
+                    login(undefined, undefined, m.school_id).catch((e) =>
+                      notice(e.message),
+                    )
+                  }
+                >
+                  {m.name} ·{" "}
+                  {m.school_id === "owner" ? "SaaS" : m.school_id.slice(-8)}
+                </button>
+              ))}
+              {error && <p role="status">{error}</p>}
+              <button onClick={logout}>Deconectare</button>
+            </>
+          ) : (
+            db && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const f = new FormData(e.currentTarget);
+                  if (signup) {
+                    db!.auth
+                      .signUp({
+                        email: String(f.get("email")),
+                        password: String(f.get("password")),
+                        options: { emailRedirectTo: location.origin },
+                      })
+                      .then(({ error }) => {
+                        notice(
+                          error?.message ||
+                            "Verifică e-mailul pentru confirmare, apoi conectează-te.",
+                        );
+                        if (!error) register(false);
+                      });
+                    return;
+                  }
+                  login(
+                    String(f.get("email")),
+                    String(f.get("password")),
+                  ).catch((e) => notice(e.message));
                 }}
               >
-                {signup
-                  ? "Înapoi la autentificare"
-                  : "Am invitație · Creează cont"}
-              </button>
-              <p>{error}</p>
-            </form>
-          )
-        )}
-      </div>
+                <label>
+                  E-mail
+                  <input
+                    autoComplete="email"
+                    name="email"
+                    placeholder="E-mail"
+                    type="email"
+                    required
+                  />
+                </label>
+                <label>
+                  Parolă
+                  <input
+                    name="password"
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    placeholder="Parolă"
+                    type="password"
+                    required
+                  />
+                </label>
+
+                <button disabled={busy} className="primary">
+                  {signup ? "Creează cont" : "Autentificare"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    register(!signup);
+                    notice("");
+                  }}
+                >
+                  {signup
+                    ? "Înapoi la autentificare"
+                    : "Am invitație · Creează cont"}
+                </button>
+                {error && <p role="status">{error}</p>}
+              </form>
+            )
+          )}
+          <footer>
+            {db && (
+              <>
+                <a href="/prezentare">Prezentare și demonstrație</a>
+                <a href="/ghid">Ghid</a>
+              </>
+            )}
+            <Updates blocked={busy} />
+          </footer>
+        </div>
+      </main>
     );
   const role = user.role,
     admin = role === "admin",
