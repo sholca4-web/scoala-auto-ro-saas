@@ -24,7 +24,8 @@ begin
  if register_device(repeat('c',72),'Tabletă') not like 'pending:%' or exists(select from schools) then raise exception 'third'; end if;
  perform set_config('request.jwt.claim.sub',o::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('session_id',o)::text,true);
- if owner_access() then raise exception 'missing MFA'; end if;
+ if not owner_access() or register_device(repeat('e',72),'Laptop')<>'approved' then raise exception 'optional enrollment'; end if;
+ begin perform device_panel(); raise exception 'device access without MFA'; exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claims',jsonb_build_object('session_id',o,'aal','aal2')::text,true);
  code:=device_action(u,'invite');
  perform set_config('request.jwt.claim.sub',u::text,true);

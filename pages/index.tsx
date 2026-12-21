@@ -174,7 +174,19 @@ export default function Home() {
     return (
       <div className="login">
         {logo}
-        {gate === "mfa" ? (
+        {gate.startsWith("optional:") ? (
+          <>
+            <Security setup />
+            <button
+              onClick={() => {
+                sessionStorage.setItem("later-mfa:" + gate.slice(9), "1");
+                login().catch((e) => notice(e.message));
+              }}
+            >
+              Mai târziu
+            </button>
+          </>
+        ) : gate === "mfa" ? (
           <Security setup />
         ) : gate.startsWith("pending:") ? (
           <form

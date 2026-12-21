@@ -161,7 +161,7 @@ do $$begin if not exists(select from licenses where status='active' and archived
 reset role;
 insert into auth.mfa_factors values(auth.uid(),'verified');
 set local role authenticated;
-do $$begin if owner_access() then raise exception 'MFA bypass'; end if;end$$;
+do $$begin if owner_access() or register_device(repeat('e',72),'Laptop')<>'mfa' then raise exception 'MFA bypass'; end if;end$$;
 set local request.jwt.claims='{"session_id":"00000000-0000-0000-0000-000000000001","aal":"aal2"}';
 do $$begin if not owner_access() then raise exception 'MFA failed'; end if;end$$;
 set local request.jwt.claim.sub='00000000-0000-0000-0000-000000000002';

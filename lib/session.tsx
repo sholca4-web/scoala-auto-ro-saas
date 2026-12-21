@@ -287,6 +287,14 @@ export function useSession() {
     if (accepted.error) throw accepted.error;
     if (!(await authorize(id, code))) return;
     const list = await memberships();
+    if (
+      level.data.nextLevel === "aal1" &&
+      list.some((x) => x.role_name === "owner") &&
+      !sessionStorage.getItem("later-mfa:" + id)
+    ) {
+      deny("optional:" + id);
+      return;
+    }
     setChoices(list);
     const choice =
       list.find((x) => x.school_id === chosen) ||

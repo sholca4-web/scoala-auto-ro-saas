@@ -8,7 +8,12 @@ export function useDevices() {
   async function refresh() {
     if (!db) return;
     const { data, error } = await db.rpc("device_panel");
-    if (error) notice(error.message);
+    if (error)
+      notice(
+        error.code === "42501"
+          ? "Activează autentificarea în doi pași din Securitate pentru a administra dispozitivele."
+          : error.message,
+      );
     else {
       set(data || []);
       notice("");

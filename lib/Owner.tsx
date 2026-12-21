@@ -230,8 +230,9 @@ export function Security({ setup = false }: { setup?: boolean } = {}) {
       {!factor ? (
         <>
           <p>
-            Obligatorie pentru Super Admin. Păstrează o copie sigură a cheii în
-            aplicația de autentificare înainte de confirmare.
+            Poți activa protecția și mai târziu din Securitate. Este necesară
+            pentru administrarea dispozitivelor. Păstrează o copie sigură a
+            cheii în aplicația de autentificare înainte de confirmare.
           </p>
           <button
             className="primary"
