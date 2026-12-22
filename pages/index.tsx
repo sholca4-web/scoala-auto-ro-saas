@@ -1,3 +1,4 @@
+import { Wordmark } from "../lib/Wordmark";
 import { Signature } from "../lib/Signature";
 import { Library } from "../lib/Library";
 import { Files } from "lucide-react";
@@ -173,7 +174,7 @@ export default function Home() {
   const logo = (
     <div className="brand">
       <img width="38" src="/icon.svg" />
-      AxisDrive
+      <Wordmark />
     </div>
   );
   const [signup, register] = useState(false),
@@ -193,7 +194,7 @@ export default function Home() {
               <use href="#left" fill="#ed813e" />
               <use href="#right" fill="#faf8f3" />
             </svg>
-            AxisDrive
+            <Wordmark />
           </div>
           <Verify id={challenge} done={() => login()} cancel={logout} />
         </div>
@@ -214,7 +215,7 @@ export default function Home() {
               <use href="#left" fill="#ed813e" />
               <use href="#right" fill="#faf8f3" />
             </svg>
-            AxisDrive
+            <Wordmark />
           </div>
           {gate.startsWith("optional:") ? (
             <>
@@ -289,7 +290,7 @@ export default function Home() {
               <use href="#left" fill="#ed813e" />
               <use href="#right" fill="#faf8f3" />
             </svg>
-            AxisDrive
+            <Wordmark />
           </div>
           {db && !choices.length && (
             <h2>{signup ? "Creează cont" : "Intră în cont"}</h2>

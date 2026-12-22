@@ -1,3 +1,4 @@
+import { Wordmark } from "../lib/Wordmark";
 import Head from "next/head";
 const topics = [
   [
@@ -42,7 +43,7 @@ export default function Guide() {
       <header>
         <a href="/prezentare">
           <img width="34" src="/icon.svg" alt="" />
-          AxisDrive
+          <Wordmark />
         </a>
         <a href="/">Aplicație ↗</a>
       </header>

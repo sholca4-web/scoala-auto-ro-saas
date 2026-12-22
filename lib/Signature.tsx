@@ -1,3 +1,4 @@
+import { Lettering } from "./Wordmark";
 import { useState } from "react";
 import { Pause, Play } from "lucide-react";
 export function Signature() {
@@ -102,9 +103,23 @@ export function Signature() {
               />
             </g>
           </g>
-          <text className="word" x="202" y="270" textAnchor="middle">
-            AxisDrive
-          </text>
+          <g className="word" color="#f8f6f1">
+            <g transform="translate(-10 212) scale(.7)">
+              <Lettering />
+            </g>
+            <clipPath id="type-mask">
+              <g transform="translate(-10 212) scale(.7)">
+                <Lettering />
+              </g>
+            </clipPath>
+            <g clipPath="url(#type-mask)">
+              <path
+                className="shine"
+                fill="url(#glint)"
+                d="M0 210H120L70 280H-50Z"
+              />
+            </g>
+          </g>
         </svg>
       </figure>
       <button

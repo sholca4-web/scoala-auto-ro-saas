@@ -1,3 +1,4 @@
+import { Wordmark } from "../lib/Wordmark";
 import Head from "next/head";
 import { useState } from "react";
 import {
@@ -30,7 +31,7 @@ export default function Presentation() {
       <header>
         <a href="/prezentare">
           <img width="34" src="/icon.svg" alt="" />
-          AxisDrive
+          <Wordmark />
         </a>
         <a href="/ghid">Ghid</a>
         <a href="/">

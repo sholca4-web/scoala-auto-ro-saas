@@ -1448,7 +1448,20 @@ body:has(.shade, .folio, .studio) .pilotChat {
   max-width: none;
   aspect-ratio: 510/350;
 }
-.spiral.liveRoad .brand svg {
+.spiral.liveRoad .brand svg:first-child {
   width: 48px;
   height: 25px;
+}
+.brand svg.axisType {
+  width: 134px;
+  height: auto;
+  aspect-ratio: 614/93;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.liveRoad .brand svg.axisType {
+  width: 148px;
+}
+.liveRoad .word {
+  --drive-ink: #f48731;
 }
