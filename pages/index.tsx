@@ -1,3 +1,4 @@
+import { InfinityRoad } from "../lib/InfinityRoad";
 import { Library } from "../lib/Library";
 import { Files } from "lucide-react";
 import { Board, palette, useDaylight } from "../lib/Appearance";
@@ -246,7 +247,8 @@ export default function Home() {
     );
   if (!user)
     return (
-      <main className="spiral">
+      <main className="spiral liveRoad">
+        <InfinityRoad />
         <div className="login">
           {logo}
           {db && !choices.length && (

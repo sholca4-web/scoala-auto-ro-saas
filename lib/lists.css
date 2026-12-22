@@ -1143,3 +1143,108 @@ body:has(.shade, .folio, .studio) .pilotChat {
     }
   }
 }
+.spiral.liveRoad {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-inline: 7vw;
+  background:
+    radial-gradient(ellipse at 9% 85%, #49271c66, transparent 46%),
+    radial-gradient(ellipse at 75% 40%, #13263e, transparent 58%), #040a13;
+}
+.liveRoad:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: repeating-radial-gradient(
+    ellipse 66% 38% at 73% 80%,
+    transparent 0 23px,
+    #91b9ef14 24px,
+    transparent 25px
+  );
+  mask-image: linear-gradient(150deg, transparent 40%, black);
+}
+.infinityRoad {
+  background: transparent;
+  border: none;
+  touch-action: auto;
+  position: absolute;
+  width: min(64vw, calc(92vw - 416px), 145svh);
+  height: auto;
+  aspect-ratio: 1100/740;
+  right: 1%;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: -1;
+  pointer-events: none;
+}
+.liveRoad .pauseRoad {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffffff36;
+  color: white;
+  border-radius: 50%;
+  background: #151d2d88;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.liveRoad .login {
+  background: linear-gradient(135deg, #a8ceff21, #f2f4ff09), #09112185;
+  border-color: #fff3;
+  color: #f8fafc;
+  color-scheme: dark;
+  box-shadow:
+    0 32px 85px #0006,
+    inset 0 1px #fff2;
+}
+.liveRoad .login :is(.brand, h2, label, footer a),
+.spiral.liveRoad .login button:not(.primary, .available) {
+  color: #f3f6ff;
+}
+.liveRoad .brand em {
+  background: #ff762321;
+  color: #ffa96b;
+}
+.liveRoad .login input {
+  background: #030b1988;
+  border-color: #ffffff30;
+  color: white;
+}
+.liveRoad input::placeholder {
+  color: #aab8ca;
+}
+.liveRoad .login button.primary {
+  background: linear-gradient(105deg, #ff9944, #ff7026);
+  color: #191008;
+}
+.liveRoad .login button.secondary {
+  border-color: #ffffff38;
+}
+.liveRoad .login button:hover {
+  filter: brightness(1.13);
+  box-shadow: inset 0 0 0 1px #fff5;
+}
+@media (max-width: 850px) {
+  .spiral.liveRoad {
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(54vw, 34svh) 16px 22px;
+  }
+  .infinityRoad {
+    width: min(97vw, 60svh);
+    top: min(24vw, 15svh);
+    right: 50%;
+    transform: translate(50%, -50%);
+  }
+  .liveRoad .pauseRoad {
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+  }
+}
