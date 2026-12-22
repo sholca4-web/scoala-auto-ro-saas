@@ -1,3 +1,5 @@
+import { Library } from "../lib/Library";
+import { Files } from "lucide-react";
 import { Board, palette, useDaylight } from "../lib/Appearance";
 import { Copilot } from "../lib/Copilot";
 import { Inspector } from "../lib/DossierTools";
@@ -69,6 +71,7 @@ const sections = [
   "Jurnal",
   "Școli",
   "Grupe și serii",
+  "Documente",
 ];
 const icons = [
   LayoutDashboard,
@@ -82,10 +85,11 @@ const icons = [
   History,
   Building2,
   Users,
+  Files,
 ];
 const access: Row = {
-  admin: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10],
-  office: [0, 1, 2, 3, 4, 5, 10],
+  admin: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11],
+  office: [0, 1, 2, 3, 4, 5, 10, 11],
   instructor: [0, 1, 2, 4],
   student: [0, 1, 2, 3, 5],
   owner: [9],
@@ -135,6 +139,7 @@ export default function Home() {
     [q, search] = useState(""),
     [selected, select] = useState<string[]>([]),
     [editing, editDoc] = useState<string>(),
+    [paperIndex, setPaperIndex] = useState<number>(),
     [print, setPrint] = useState<any>(),
     [filter, stage] = useState(""),
     [finder, find] = useState(false),
@@ -149,7 +154,7 @@ export default function Home() {
       if (e.key === "Escape") toggle(false);
       if (
         user &&
-        !editing &&
+        editing === undefined &&
         !form &&
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === "k"
@@ -1104,7 +1109,7 @@ export default function Home() {
           )}
           <small>MENIU PRINCIPAL</small>
           {access[role]
-            .filter((n: number) => n < 6 || n === 9 || n === 10)
+            .filter((n: number) => n < 6 || n === 9 || n === 10 || n === 11)
             .map(nav)}
           {admin && (
             <>
@@ -1199,7 +1204,16 @@ export default function Home() {
               </span>
             )}
             <Updates
-              blocked={!!(form || editing || folio || print || archive || busy)}
+              blocked={
+                !!(
+                  form ||
+                  editing !== undefined ||
+                  folio ||
+                  print ||
+                  archive ||
+                  busy
+                )
+              }
               pending={pending}
               refresh={() => sync()}
             />
@@ -1508,6 +1522,29 @@ export default function Home() {
                 </div>
               </Board>
             )}
+            {p === 11 && staff && (
+              <Library
+                key={user.key}
+                d={d}
+                show={showFolio}
+                edit={(id, n) => {
+                  setPrint(undefined);
+                  setPaperIndex(n);
+                  editDoc(id);
+                }}
+                scanner={
+                  admin &&
+                  write &&
+                  flags.scanner !== false && (
+                    <ScanLibrary
+                      voice={flags.voice !== false}
+                      d={d}
+                      save={save}
+                    />
+                  )
+                }
+              />
+            )}
             {p === 10 && staff && (
               <Groups
                 d={d}
@@ -1582,6 +1619,7 @@ export default function Home() {
                     ))}
                   </select>
                   {staff &&
+                    selected.length > 0 &&
                     action(
                       "Tipărește (" + selected.length + ")",
                       () => issue(selected),
@@ -1590,6 +1628,10 @@ export default function Home() {
                 </header>
                 {staff && (
                   <div className="ops documentTools">
+                    <button onClick={() => go(11)}>
+                      <Files />
+                      Toate documentele
+                    </button>
                     {admin && write && flags.scanner !== false && (
                       <ScanLibrary
                         voice={flags.voice !== false}
@@ -1602,12 +1644,14 @@ export default function Home() {
                     >
                       Formulare fără date
                     </button>
-                    <button
-                      disabled={!selected.length}
-                      onClick={() => showFolio({ ids: selected, type: 4 })}
-                    >
-                      Dosare complete • {selected.length}
-                    </button>
+                    {selected.length > 0 && (
+                      <button
+                        disabled={!selected.length}
+                        onClick={() => showFolio({ ids: selected, type: 4 })}
+                      >
+                        Dosare complete • {selected.length}
+                      </button>
+                    )}
                   </div>
                 )}
                 <div className="resultcount">
@@ -1702,7 +1746,7 @@ export default function Home() {
                             </div>
                           );
                         })(),
-                    <div className="actions">
+                    <div className="actions pupilActions">
                       {staff && write && (
                         <button onClick={() => pupil(s)}>Editează</button>
                       )}
@@ -2394,25 +2438,40 @@ export default function Home() {
             }}
           />
         )}
-        {!drawer && !finder && !form && !editing && role !== "owner" && (
-          <nav className="dock">
-            {[0, 1, 2, staff ? 3 : role === "student" ? 5 : 4].map(nav)}
-            <button onClick={() => toggle(true)}>
-              <Menu />
-              Meniu
-            </button>
-          </nav>
-        )}
-        {editing && (
+        {!drawer &&
+          !finder &&
+          !form &&
+          editing === undefined &&
+          role !== "owner" && (
+            <nav className="dock">
+              {[0, 1, 2, staff ? 3 : role === "student" ? 5 : 4].map(nav)}
+              <button onClick={() => toggle(true)}>
+                <Menu />
+                Meniu
+              </button>
+            </nav>
+          )}
+        {editing !== undefined && (
           <Editor
-            forms={(type) => showFolio({ ids: [editing], type })}
+            initialPaper={paperIndex}
+            forms={(type) =>
+              showFolio({
+                ids: [editing],
+                type,
+                blank: !editing,
+                manual: !editing,
+              })
+            }
             d={d}
             id={editing}
             save={save}
             staff={staff}
             admin={admin}
             write={write}
-            close={() => editDoc(undefined)}
+            close={() => {
+              setPaperIndex(undefined);
+              editDoc(undefined);
+            }}
             issue={async (n, p) => {
               await issue([editing], n, p);
             }}

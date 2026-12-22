@@ -1516,7 +1516,7 @@ export function Folio({
     [recording, setRecording] = useState("hand"),
     [busy, set] = useState(false),
     [error, msg] = useState(""),
-    [editable, allow] = useState(false),
+    [editable, allow] = useState(!!config.manual),
     [revision, reset] = useState(0);
   const pages = useRef<HTMLDivElement>(null);
   const ids: string[] = config.ids,
@@ -1653,7 +1653,7 @@ export function Folio({
             ))}
           <select
             aria-label="Completare"
-            disabled={!ids[0] && !config.group}
+            disabled={config.manual || (!ids[0] && !config.group)}
             value={+blank}
             onChange={(e) => {
               empty(e.target.value === "1");

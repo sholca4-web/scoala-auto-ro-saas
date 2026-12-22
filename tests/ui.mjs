@@ -104,7 +104,11 @@ try {
   await page.fill("[name=surname]", "Test");
   await click("Salvează");
   await page.getByText("Ana Test").first().waitFor();
-  await click("Documente");
+  await page
+    .locator(".person")
+    .getByText("Documente", { exact: true })
+    .first()
+    .click();
   const studio = page.locator(".studio");
   const choose = async (n) =>
     studio.locator("select[aria-label=Document]").selectOption(String(n));
@@ -123,7 +127,11 @@ try {
         .evaluate((el) => el.getBoundingClientRect().top < innerHeight),
     );
     await click("← Înapoi");
-    await click("Documente");
+    await page
+      .locator(".person")
+      .getByText("Documente", { exact: true })
+      .first()
+      .click();
   }
   await choose(7);
   assert((await studio.locator(".entry").count()) > 0);
@@ -141,7 +149,11 @@ try {
   await page.reload();
   await page.locator(".mobile").click();
   await page.locator("aside").getByText("Elevi", { exact: true }).click();
-  await click("Documente");
+  await page
+    .locator(".person")
+    .getByText("Documente", { exact: true })
+    .first()
+    .click();
   await choose(7);
   assert.equal(
     await studio.getByLabel("Text document").inputValue(),

@@ -917,3 +917,229 @@ body:has(.shade, .folio, .studio) .pilotChat {
     }
   }
 }
+@media screen {
+  .docShelf {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+  }
+  .libraryHead,
+  .docTabs,
+  .docContext {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .libraryHead > label {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    padding: 0 12px;
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    border-radius: 14px;
+    min-width: min(100%, 240px);
+  }
+  .workspace .libraryHead > label input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+  }
+  .docTabs button {
+    color: var(--muted);
+    gap: 10px;
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .docTabs button[aria-pressed="true"] {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  .docTabs small {
+    color: inherit;
+  }
+  .docContext {
+    border-radius: 18px;
+    padding: 16px;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+  }
+  .docContext label {
+    flex: 1;
+    min-width: min(100%, 245px);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .docContext select {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+    min-height: 44px;
+  }
+  .docShelf > p {
+    font-size: 14px;
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .docGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr));
+    gap: 10px;
+    margin: 14px 0;
+  }
+  .workspace .docGrid button {
+    min-height: 88px;
+    padding: 16px;
+    justify-content: flex-start;
+    background: var(--paper);
+    border-radius: 16px;
+    border: 1px solid var(--edge);
+    gap: 14px;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.45;
+  }
+  .docGrid button span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .docGrid small {
+    display: block;
+    font-weight: 450;
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  .docGrid svg:first-child {
+    width: 39px;
+    height: 39px;
+    background: var(--soft);
+    padding: 9px;
+    color: var(--accent);
+    border-radius: 12px;
+  }
+  .docGrid button svg:last-child {
+    color: var(--muted);
+  }
+  .workspace .roster .person .link {
+    margin: 0 0 0 74px;
+    min-height: 24px;
+    padding: 2px 0;
+    gap: 5px;
+    font-weight: 550;
+  }
+  .workspace .roster .person .link svg {
+    width: 14px;
+  }
+  .workspace .roster .person label b {
+    font-weight: 680;
+    letter-spacing: 0;
+  }
+  .workspace .roster .person .monogram {
+    border-radius: 12px;
+    min-width: 36px;
+  }
+  .workspace .roster header {
+    gap: 10px;
+    justify-content: flex-start;
+  }
+  .workspace .roster .documentTools {
+    border: 0;
+    padding: 0;
+    margin: 10px 0 16px;
+  }
+  .workspace .documentTools > button,
+  .workspace .documentTools .scanlib > button {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    font-weight: 550;
+  }
+  .workspace .documentTools > button:first-child {
+    color: var(--accent);
+    background: var(--wash);
+  }
+  .workspace .roster .resultcount {
+    padding-top: 10px;
+    border-top: 1px solid var(--edge);
+    font-size: 14px;
+  }
+  .workspace .scroll table:has(.person) {
+    border-spacing: 0 6px;
+    border-collapse: separate;
+  }
+  .workspace .scroll table:has(.person) th {
+    background: transparent;
+    padding-block: 6px;
+    border: 0;
+  }
+  .workspace .scroll:not(.asCards) tr:has(.person) td {
+    padding: 10px 12px;
+    background: color-mix(in srgb, var(--paper) 84%, var(--ink) 3%);
+    border: 0;
+  }
+  .workspace
+    .scroll
+    tr:has(.person):is(:hover, :focus-within, :has(input:checked))
+    td {
+    background: var(--wash);
+  }
+  .workspace .scroll .pupilActions {
+    gap: 4px;
+  }
+  .workspace .scroll .pupilActions button:not(.primary) {
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-weight: 550;
+  }
+  .workspace .scroll .pupilActions button:first-child {
+    background: var(--tint);
+    border-color: var(--edge);
+  }
+  .workspace .scroll .pupilActions button:hover {
+    background: var(--soft);
+    color: var(--accent);
+  }
+  .workspace .scroll .pupilActions button[title] {
+    color: var(--accent);
+  }
+  @media (min-width: 761px) {
+    .workspace .scroll:not(.asCards) tr:has(.person) td:first-child {
+      border-radius: 14px 0 0 14px;
+    }
+    .workspace .scroll:not(.asCards) tr:has(.person) td:last-child {
+      border-radius: 0 14px 14px 0;
+    }
+    .workspace .roster .scroll:not(.asCards) .person {
+      min-width: 185px;
+    }
+    .workspace .roster .scroll:not(.asCards) .pupilActions {
+      flex-wrap: wrap;
+    }
+  }
+  @media (max-width: 760px) {
+    .workspace .scroll:not(.asCards) tr:has(.person) td {
+      background: transparent;
+      padding: 6px 0;
+    }
+    .workspace .scroll .pupilActions {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+    .workspace .docTabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .docTabs button {
+      padding: 10px 4px;
+      font-size: 13px;
+    }
+    .docShelf .libraryHead > .scanlib {
+      width: 100%;
+    }
+  }
+}

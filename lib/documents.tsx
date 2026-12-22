@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { scanned } from "./scans";
 import { DuplexPrint } from "./folio";
 import { pageImage } from "./import-page";
@@ -38,11 +39,12 @@ const safe = (v: string) =>
     ? v
     : undefined;
 function defaults(d: Data, id: string, n: number, p?: Row) {
-  const s = d.students.find((x) => x.id === id)!,
+  const s = d.students.find((x) => x.id === id) || ({} as Row),
     ci = n === 7 ? {} : d.identities.find((x) => x.student_id === id) || {},
     school = d.schools[0];
-  const teacher =
-    d.members.find((x) => x.user_id === s.instructor_id)?.display_name || "";
+  const teacher = id
+    ? d.members.find((x) => x.user_id === s.instructor_id)?.display_name || ""
+    : "";
   const total =
     n === 7
       ? 0
@@ -70,7 +72,7 @@ function defaults(d: Data, id: string, n: number, p?: Row) {
     title: papers[n],
     body,
     day: date(),
-    name: full(s),
+    name: id ? full(s) : "",
     category: s.category,
     registration: s.registration,
     teacher,
@@ -159,7 +161,7 @@ function Sheet({
   v: Row;
   set?: (fields: Row) => void;
 }) {
-  const s = d.students.find((x) => x.id === id)!,
+  const s = d.students.find((x) => x.id === id) || ({} as Row),
     school = d.schools[0],
     book = n === 7,
     practice = book || n === 2;
@@ -275,11 +277,13 @@ function Sheet({
                 return (
                   <p key={key}>
                     {label} —{" "}
-                    {x?.expires_on && x.expires_on < date()
-                      ? "expirat"
-                      : x?.verified
-                        ? "verificat"
-                        : "lipsă"}{" "}
+                    {!id
+                      ? "................"
+                      : x?.expires_on && x.expires_on < date()
+                        ? "expirat"
+                        : x?.verified
+                          ? "verificat"
+                          : "lipsă"}{" "}
                     {x?.expires_on}
                   </p>
                 );
@@ -294,7 +298,7 @@ function Sheet({
                 ))}
             </>
           )}
-          {(practice || n === 12) && (
+          {id && (practice || n === 12) && (
             <p>
               <b>Practică efectuată {duration(done)}</b> din {duration(target)}{" "}
               · Rămase {duration(Math.max(0, target - done))}
@@ -471,6 +475,7 @@ export function Print({
   );
 }
 export function Editor({
+  initialPaper,
   forms,
   d,
   id,
@@ -490,8 +495,9 @@ export function Editor({
   close: () => void;
   issue: (n: number, p?: Row) => Promise<void>;
   forms: (n: number) => void;
+  initialPaper?: number;
 }) {
-  const [n, choose] = useState(staff ? 1 : 7),
+  const [n, choose] = useState(initialPaper ?? (staff ? 1 : 7)),
     payments = d.payments.filter((x) => x.student_id === id),
     [index, pick] = useState(0),
     p = n === 5 ? payments[index] : undefined;
@@ -534,6 +540,13 @@ export function Editor({
     try {
       if (n === 13 && !v.background)
         throw Error("Încarcă mai întâi un formular gol.");
+      if (!id && !template) {
+        if (print) {
+          await document.fonts.ready;
+          window.print();
+        }
+        return;
+      }
       if (template) {
         if (
           !confirm("Aplici modelul tuturor elevilor fără modificări salvate?")
@@ -601,7 +614,11 @@ export function Editor({
         <button disabled={busy} onClick={() => allow() && close()}>
           <X /> Închide
         </button>
-        <b>{full(d.students.find((s) => s.id === id))}</b>
+        <b>
+          {id
+            ? full(d.students.find((s) => s.id === id))
+            : "Completare manuală"}
+        </b>
         {staff && (
           <button
             onClick={() => {
@@ -694,10 +711,12 @@ export function Editor({
                 </>
               )}
             </button>
-            <button disabled={busy || !dirty} onClick={() => run()}>
-              <Save />
-              Salvează
-            </button>
+            {id && (
+              <button disabled={busy || !dirty} onClick={() => run()}>
+                <Save />
+                Salvează
+              </button>
+            )}
           </>
         )}
         <button className="primary" disabled={busy} onClick={() => run(true)}>
@@ -708,6 +727,9 @@ export function Editor({
       <div className="desk">
         <div className="hint">
           {msg ||
+            (!id
+              ? "Exemplar manual · tipărește sau salvează ca PDF înainte de închidere."
+              : "") ||
             (dirty
               ? "Modificări nesalvate"
               : "Model orientativ • Completează înainte de semnare. Modificările de text șterg semnăturile formularului.")}
@@ -726,7 +748,7 @@ export function Editor({
                 }
               }}
             >
-              Reia datele elevului
+              {id ? "Reia datele elevului" : "Resetează formularul"}
             </button>
             {admin && (
               <button onClick={() => run(false, true)}>
@@ -842,6 +864,13 @@ export function Editor({
             )}
           </section>
         )}
+        {!id &&
+          createPortal(
+            <div className="print">
+              <Sheet d={d} id="" n={n} v={v} />
+            </div>,
+            document.body,
+          )}
         <Sheet
           key={n + "-" + index}
           d={d}
