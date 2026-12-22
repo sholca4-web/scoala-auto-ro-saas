@@ -1,4 +1,4 @@
-import { ScenicDrive } from "../lib/ScenicDrive";
+import { Signature } from "../lib/Signature";
 import { Library } from "../lib/Library";
 import { Files } from "lucide-react";
 import { Board, palette, useDaylight } from "../lib/Appearance";
@@ -181,9 +181,20 @@ export default function Home() {
   if (challenge)
     return (
       <main className="spiral liveRoad">
-        <ScenicDrive />
+        <Signature />
         <div className="login">
-          {logo}
+          <div className="brand">
+            <svg
+              width="48"
+              height="25"
+              viewBox="0 0 410 180"
+              aria-hidden="true"
+            >
+              <use href="#left" fill="#ed813e" />
+              <use href="#right" fill="#faf8f3" />
+            </svg>
+            AxisDrive
+          </div>
           <Verify id={challenge} done={() => login()} cancel={logout} />
         </div>
       </main>
@@ -191,9 +202,20 @@ export default function Home() {
   if (gate)
     return (
       <main className="spiral liveRoad">
-        <ScenicDrive />
+        <Signature />
         <div className="login">
-          {logo}
+          <div className="brand">
+            <svg
+              width="48"
+              height="25"
+              viewBox="0 0 410 180"
+              aria-hidden="true"
+            >
+              <use href="#left" fill="#ed813e" />
+              <use href="#right" fill="#faf8f3" />
+            </svg>
+            AxisDrive
+          </div>
           {gate.startsWith("optional:") ? (
             <>
               <Security setup />
@@ -255,9 +277,20 @@ export default function Home() {
   if (!user)
     return (
       <main className="spiral liveRoad">
-        <ScenicDrive />
+        <Signature />
         <div className="login">
-          {logo}
+          <div className="brand">
+            <svg
+              width="48"
+              height="25"
+              viewBox="0 0 410 180"
+              aria-hidden="true"
+            >
+              <use href="#left" fill="#ed813e" />
+              <use href="#right" fill="#faf8f3" />
+            </svg>
+            AxisDrive
+          </div>
           {db && !choices.length && (
             <h2>{signup ? "Creează cont" : "Intră în cont"}</h2>
           )}
@@ -315,7 +348,7 @@ export default function Home() {
                   <input
                     autoComplete="email"
                     name="email"
-                    placeholder="E-mail"
+                    placeholder="Adresa de e-mail"
                     type="email"
                     required
                   />
@@ -325,7 +358,7 @@ export default function Home() {
                   <input
                     name="password"
                     autoComplete={signup ? "new-password" : "current-password"}
-                    placeholder="Parolă"
+                    placeholder="Parola ta"
                     type="password"
                     required
                   />
