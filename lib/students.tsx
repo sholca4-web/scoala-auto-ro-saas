@@ -119,6 +119,7 @@ export function studentForm(
     permitDate: ["Data permisului", "date"],
     permitExpires: ["Expirare permis", "date"],
     cancelYear: ["An anulare", "number"],
+    medicalNumber: ["Nr. fișă medicală"],
     targetKm: ["Kilometri necesari pentru categorie", "number"],
     ren: ["Nr. Registrul Electronic Național"],
     registerDate: ["Data completării registrului", "date"],
@@ -203,7 +204,7 @@ export function studentForm(
             ...Object.fromEntries(Object.keys(ci).map((k) => [k, prior?.[k]])),
             ...Object.fromEntries(
               Object.keys(details)
-                .slice(0, Object.keys(details).indexOf("targetKm"))
+                .slice(0, Object.keys(details).indexOf("medicalNumber"))
                 .filter((k) => k !== "reason")
                 .map((k) => [k, prior?.details?.[k]]),
             ),

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { date, docs, Data, Row } from "./data";
 import { parseCI, readRegions } from "./ocr";
-import { detect } from "./dossier";
+import { validCnp } from "./identity";
+import { detect, parsePermit } from "./dossier";
 const types: Row = { ...docs, permit: "Permis de conducere" };
 export function FolderScan() {
   const root = useRef<HTMLDetailsElement>(null);
@@ -48,7 +49,7 @@ export function FolderScan() {
             .drawImage(img, 0, 0, canvas.width, canvas.height);
           img.close();
           const {
-            data: { text },
+            data: { text, confidence },
           } = await worker.recognize(canvas);
           const detected = detect(text),
             ci = parseCI(text);
@@ -66,6 +67,9 @@ export function FolderScan() {
           }
           const row = {
             ...detected,
+            confidence,
+            permit: parsePermit(text),
+            number: parsePermit(text).permitNo || detected.number,
             id,
             name: file.name,
             ci,
@@ -108,16 +112,65 @@ export function FolderScan() {
       say("CNP diferit. Documentul nu a fost preluat.");
       return;
     }
+    if (x.kind === "medical") {
+      if (x.medicalWarning || !x.checked || !x.expires || x.expires < date()) {
+        say("Verifică fișa medicală și valabilitatea înainte de preluare.");
+        return;
+      }
+      if (x.cnp && !validCnp(x.cnp)) {
+        say(
+          "CNP nevalid pe fișa medicală. Reia scanarea sau completează manual.",
+        );
+        return;
+      }
+    }
+    if (x.kind === "permit") {
+      const norm = (a: string) =>
+        a
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase()
+          .replace(/[ -]/g, "");
+      if (
+        !x.number ||
+        ["surname", "given_name", "birth"].some(
+          (k) =>
+            x.permit[k] &&
+            input(k)?.value &&
+            norm(x.permit[k]) !== norm(input(k).value),
+        )
+      ) {
+        say(
+          "Verifică numărul permisului și titularul. Datele nu au fost preluate.",
+        );
+        return;
+      }
+      if (
+        x.permit.permitExpires &&
+        x.permit.permitDate > x.permit.permitExpires
+      ) {
+        say("Verifică datele permisului.");
+        return;
+      }
+    }
     const values: Row =
       x.kind === "ci"
         ? { ...x.ci, expires_on: x.expires }
         : x.kind === "permit"
-          ? { permitNo: x.number, license: "Dețin permis" }
-          : {};
+          ? { ...x.permit, permitNo: x.number, license: "Dețin permis" }
+          : x.kind === "medical"
+            ? { medicalNumber: x.medicalNumber }
+            : {};
     if (x.kind !== "permit" && x.expires) values[x.kind + "Date"] = x.expires;
     const conflicts = Object.keys(values).filter(
       (k) => values[k] && input(k)?.value && input(k).value !== values[k],
     );
+    if (x.kind === "medical" && conflicts.length) {
+      say(
+        "Fișa medicală diferă de valorile existente. Verifică și modifică manual.",
+      );
+      return;
+    }
     if (
       conflicts.length &&
       !confirm(
@@ -173,7 +226,11 @@ export function FolderScan() {
                 <select
                   value={x.kind}
                   onChange={(e) =>
-                    update(x.id, { kind: e.target.value, expires: "" })
+                    update(x.id, {
+                      kind: e.target.value,
+                      expires: "",
+                      checked: false,
+                    })
                   }
                 >
                   <option value="">Alege tipul</option>
@@ -184,6 +241,79 @@ export function FolderScan() {
                   ))}
                 </select>
               </label>
+              {x.confidence < 75 && (
+                <p role="alert">
+                  Text greu de citit. Compară fiecare rubrică cu fotografia sau
+                  refă poza.
+                </p>
+              )}
+              {x.kind === "medical" && (
+                <>
+                  <label>
+                    Nr. fișă medicală
+                    <input
+                      value={x.medicalNumber}
+                      onChange={(e) =>
+                        update(x.id, {
+                          medicalNumber: e.target.value,
+                          checked: false,
+                        })
+                      }
+                    />
+                  </label>
+                  <p>
+                    {x.cnp
+                      ? "Compară CNP-ul de pe act cu cel din fișă."
+                      : "CNP necitit. Verifică manual titularul."}
+                  </p>
+                  {x.medicalWarning ? (
+                    <p role="alert">
+                      Posibile restricții sau aviz nefavorabil. Verifică
+                      documentul manual. Preluarea este oprită.
+                    </p>
+                  ) : (
+                    <label>
+                      <input
+                        style={{ width: "auto" }}
+                        type="checkbox"
+                        checked={!!x.checked}
+                        onChange={(e) =>
+                          update(x.id, { checked: e.target.checked })
+                        }
+                      />{" "}
+                      Am verificat titularul, avizul pentru categorie și data
+                      expirării pe original.
+                    </label>
+                  )}
+                </>
+              )}
+              {x.kind === "permit" &&
+                Object.entries({
+                  surname: "Nume",
+                  given_name: "Prenume",
+                  birth: "Data nașterii",
+                  prior: "Categorii deținute",
+                  permitBy: "Emis de",
+                  permitDate: "Data emiterii",
+                  permitExpires: "Expirare permis",
+                }).map(([k, label]) => (
+                  <label key={k}>
+                    {label}
+                    <input
+                      type={
+                        ["birth", "permitDate", "permitExpires"].includes(k)
+                          ? "date"
+                          : "text"
+                      }
+                      value={x.permit[k] || ""}
+                      onChange={(e) =>
+                        update(x.id, {
+                          permit: { ...x.permit, [k]: e.target.value },
+                        })
+                      }
+                    />
+                  </label>
+                ))}
               {x.kind === "ci" && (
                 <p>
                   {x.ci.surname} {x.ci.given_name} · {x.ci.ci_series}{" "}
@@ -204,13 +334,30 @@ export function FolderScan() {
                   <input
                     type="date"
                     value={x.expires}
-                    onChange={(e) => update(x.id, { expires: e.target.value })}
+                    onChange={(e) =>
+                      update(x.id, { expires: e.target.value, checked: false })
+                    }
                   />
                 </label>
               )}
+              {x.kind === "medical" && (!x.expires || x.expires < date()) && (
+                <p role="alert">
+                  {x.expires
+                    ? "Fișa medicală este expirată."
+                    : "Completează data expirării de pe act."}
+                </p>
+              )}
               <button
                 type="button"
-                disabled={!x.kind || busy}
+                disabled={
+                  !x.kind ||
+                  busy ||
+                  (x.kind === "medical" &&
+                    (!x.checked ||
+                      x.medicalWarning ||
+                      !x.expires ||
+                      x.expires < date()))
+                }
                 onClick={() => apply(x)}
               >
                 Am verificat · preia în fișă
@@ -258,11 +405,45 @@ export function Inspector({
       .filter((x) => contracts.has(x.series_id))
       .map((x) => x.student_id),
   );
+  const groups = new Map((d.cohorts || []).map((g) => [g.id, g]));
+  const counts = new Map<string, number>();
+  for (const s of active)
+    counts.set(s.cohort_id, (counts.get(s.cohort_id) || 0) + 1);
+  const byStudent = new Map(active.map((s) => [s.id, s]));
+  const groupIssues = (d.cohorts || []).flatMap((g) => {
+    const issues = [];
+    if ((counts.get(g.id) || 0) > g.capacity)
+      issues.push("Capacitate depășită");
+    if (
+      g.starts > g.ends ||
+      g.starts < g.series_start ||
+      (g.series_end && g.ends > g.series_end)
+    )
+      issues.push("Perioada grupei nu corespunde seriei");
+    if (!g.teacher) issues.push("Profesor de legislație necompletat");
+    if (!counts.has(g.id)) issues.push("Niciun elev activ");
+    return issues.map((msg) => g.name + " · seria " + g.series + " · " + msg);
+  });
   const distances = new Map<string, number>();
   const schedule = new Map<string, Row>();
   for (const l of [...d.lessons]
     .filter((l) => ["done", "active", "planned"].includes(l.status))
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
+    const g = groups.get(byStudent.get(l.student_id)?.cohort_id);
+    const start = l.actual_start || l.starts_at,
+      end = l.actual_end || l.ends_at;
+    if (!(Date.parse(end) > Date.parse(start)))
+      add(l.student_id, "Durată invalidă la ședință");
+    const day = new Date(start).toLocaleDateString("sv-SE", {
+      timeZone: "Europe/Bucharest",
+    });
+    if (g && (day < g.starts || day > g.ends))
+      add(l.student_id, "Ședință în afara perioadei grupei · " + day);
+    if (
+      l.status === "done" &&
+      (l.km_start == null || l.km_end == null || l.km_end < l.km_start)
+    )
+      add(l.student_id, "Kilometraj lipsă sau inversat · " + day);
     if (l.status === "done" && l.km_start != null && l.km_end != null)
       distances.set(
         l.student_id,
@@ -294,6 +475,19 @@ export function Inspector({
     const id = s.id,
       x = ids.get(id),
       flag = (msg: string) => add(id, msg);
+    const group = groups.get(s.cohort_id);
+    if (!group) flag("Grupă nealocată sau indisponibilă");
+    else if (group.category !== s.category)
+      flag("Categoria diferă de grupa " + group.name);
+    if (!x?.details?.ren) flag("Număr REN lipsă");
+    if (x?.cnp && !validCnp(x.cnp)) flag("CNP nevalid");
+    if (x?.issued_on && x.expires_on && x.issued_on > x.expires_on)
+      flag("Date CI inversate");
+    if (
+      papers.get(id + ":medical")?.verified &&
+      !papers.get(id + ":medical")?.expires_on
+    )
+      flag("Fișă medicală fără dată de expirare");
     if (!x?.cnp) flag("CNP lipsă");
     else {
       const key = x.cnp + ":" + s.category,
@@ -341,12 +535,22 @@ export function Inspector({
     <section className="folderTool">
       <button onClick={() => toggle(false)}>Închide verificarea</button>
       <h3>
-        Inspector de dosare · {list.length} din {active.length} de verificat
+        Inspector de dosare · Control intern ARR · {list.length} din{" "}
+        {active.length} de verificat
       </h3>
       <p>
         Toate înscrierile active. Kilometrii sunt verificați doar când ai
         completat pragul în fișă. Verificarea este orientativă.
       </p>
+      <p>Nu se transmit date către ARR. Verifică separat cerințele oficiale.</p>
+      <details open={groupIssues.length > 0}>
+        <summary>Grupe și serii · {groupIssues.length} observații</summary>
+        <ul>
+          {groupIssues.map((msg, i) => (
+            <li key={i}>{msg}</li>
+          ))}
+        </ul>
+      </details>
       {list.map((s) => (
         <details key={s.id}>
           <summary>

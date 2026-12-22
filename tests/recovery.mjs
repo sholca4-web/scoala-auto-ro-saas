@@ -70,3 +70,11 @@ const retry = parseCI(
 assert.equal(retry.surname, "IONESCU");
 assert.equal(retry.ci_number, "123456");
 assert.equal(retry.ci_series, "XX");
+const med = detect(
+  "FIȘĂ MEDICALĂ nr. 458 pentru permis de conducere\nValabilă până la data de 24.03.2031\nINAPT",
+);
+assert.equal(med.kind, "medical");
+assert.equal(med.medicalNumber, "458");
+assert.equal(med.expires, "2031-03-24");
+assert.equal(med.medicalWarning, true);
+assert.equal(detect("Fișa medicală valabilă până la 31.02.2031").expires, "");

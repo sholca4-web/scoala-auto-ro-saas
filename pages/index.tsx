@@ -1708,6 +1708,14 @@ export default function Home() {
                       )}
                       {staff && (
                         <button
+                          title="Contract, fișă de școlarizare, cerere și caiet"
+                          onClick={() => showFolio({ ids: [s.id], type: 4 })}
+                        >
+                          Dosar complet
+                        </button>
+                      )}
+                      {staff && (
+                        <button
                           aria-label={"Tipărește pentru " + full(s)}
                           onClick={() => showFolio({ ids: [s.id] })}
                         >
