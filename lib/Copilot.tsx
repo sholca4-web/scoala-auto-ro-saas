@@ -326,9 +326,9 @@ export function Copilot({
   return (
     <div className="pilotChat">
       {open && (
-        <section aria-label="Asistent AutoPilot">
+        <section aria-label="Asistent AxisDrive">
           <header>
-            <b>AutoPilot AI</b>
+            <b>Axis AI</b>
             <button onClick={() => update([])}>Golește</button>
             <button aria-label="Închide asistentul" onClick={() => show(false)}>
               <X />
@@ -381,8 +381,8 @@ export function Copilot({
           >
             {voice && <Dictate onText={type} />}
             <input
-              placeholder="Întreabă AutoPilot…"
-              aria-label="Mesaj pentru AutoPilot"
+              placeholder="Întreabă AxisDrive…"
+              aria-label="Mesaj pentru AxisDrive"
               value={query}
               maxLength={300}
               onChange={(e) => type(e.target.value)}
@@ -399,7 +399,7 @@ export function Copilot({
       {!open && (
         <button
           className="primary"
-          aria-label="Deschide AutoPilot AI"
+          aria-label="Deschide Axis AI"
           onClick={() => show(true)}
         >
           <Sparkles size={20} /> AI

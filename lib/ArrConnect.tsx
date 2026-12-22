@@ -172,7 +172,7 @@ export function ArrConnect({
             Alege „Încarcă extensia despachetată” și selectează folderul cu
             manifest.json.
           </li>
-          <li>Reîncarcă AutoPilot și revino aici pentru asociere.</li>
+          <li>Reîncarcă AxisDrive și revino aici pentru asociere.</li>
         </ol>
       </details>
       {!db ? (

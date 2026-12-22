@@ -202,7 +202,7 @@ export function Hub({
       const choice = choices[Number(answer)];
       ask(choice);
       say(
-        "AutoPilot AI a ales „" +
+        "Axis AI a ales „" +
           choice +
           "”. Rezultatele sunt calculate din datele contului.",
       );
@@ -346,7 +346,7 @@ export function Hub({
         }}
       >
         <header>
-          <h2>Centru AutoPilot</h2>
+          <h2>Centru AxisDrive</h2>
           <button
             aria-label="Închide centrul"
             onClick={() => dialog.current?.close()}
@@ -375,7 +375,7 @@ export function Hub({
         <fieldset disabled={busy}>
           {current === "Asistent" && (
             <>
-              <h3>AutoPilot AI</h3>
+              <h3>Axis AI</h3>
               <small>
                 {ai
                   ? "Interpretare AI pe dispozitiv. Doar întrebarea ajunge la modelul local."

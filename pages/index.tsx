@@ -1,4 +1,4 @@
-import { InfinityRoad } from "../lib/InfinityRoad";
+import { ScenicDrive } from "../lib/ScenicDrive";
 import { Library } from "../lib/Library";
 import { Files } from "lucide-react";
 import { Board, palette, useDaylight } from "../lib/Appearance";
@@ -173,82 +173,89 @@ export default function Home() {
   const logo = (
     <div className="brand">
       <img width="38" src="/icon.svg" />
-      AutoPilot <em>PRO</em>
+      AxisDrive
     </div>
   );
   const [signup, register] = useState(false),
     [compact, collapse] = useState(false);
   if (challenge)
     return (
-      <div className="login">
-        {logo}
-        <Verify id={challenge} done={() => login()} cancel={logout} />
-      </div>
+      <main className="spiral liveRoad">
+        <ScenicDrive />
+        <div className="login">
+          {logo}
+          <Verify id={challenge} done={() => login()} cancel={logout} />
+        </div>
+      </main>
     );
   if (gate)
     return (
-      <div className="login">
-        {logo}
-        {gate.startsWith("optional:") ? (
-          <>
+      <main className="spiral liveRoad">
+        <ScenicDrive />
+        <div className="login">
+          {logo}
+          {gate.startsWith("optional:") ? (
+            <>
+              <Security setup />
+              <button
+                onClick={() => {
+                  sessionStorage.setItem("later-mfa:" + gate.slice(9), "1");
+                  login().catch((e) => notice(e.message));
+                }}
+              >
+                Mai târziu
+              </button>
+            </>
+          ) : gate === "mfa" ? (
             <Security setup />
-            <button
-              onClick={() => {
-                sessionStorage.setItem("later-mfa:" + gate.slice(9), "1");
-                login().catch((e) => notice(e.message));
+          ) : gate.startsWith("pending:") ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const code = String(
+                  new FormData(e.currentTarget).get("code") || "",
+                );
+                login(undefined, undefined, undefined, code).catch((e) =>
+                  notice(e.message),
+                );
               }}
             >
-              Mai târziu
-            </button>
-          </>
-        ) : gate === "mfa" ? (
-          <Security setup />
-        ) : gate.startsWith("pending:") ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const code = String(
-                new FormData(e.currentTarget).get("code") || "",
-              );
-              login(undefined, undefined, undefined, code).catch((e) =>
-                notice(e.message),
-              );
-            }}
-          >
-            <h2>Dispozitiv în așteptare</h2>
-            <p>
-              Comunică administratorului identificatorul <b>{gate.slice(8)}</b>.
-              După aprobare, apasă Verifică sau introdu codul unic primit.
-            </p>
-            <label>
-              Cod de adăugare (opțional)
-              <input name="code" autoComplete="off" />
-            </label>
-            <button className="primary" disabled={busy}>
-              Verifică accesul
-            </button>
-          </form>
-        ) : (
-          <h3>
-            {gate === "blocked"
-              ? "Cont blocat. Contactează administratorul."
-              : gate === "revoked"
-                ? "Accesul acestui dispozitiv a fost revocat."
-                : gate === "unknown"
-                  ? "Nu ai o școală activă."
-                  : gate === "limit"
-                    ? "Limita de cereri a fost atinsă. Contactează administratorul."
-                    : "Reconectează-te pentru a continua."}
-          </h3>
-        )}
-        <p role="alert">{error}</p>
-        <button onClick={logout}>Deconectare</button>
-      </div>
+              <h2>Dispozitiv în așteptare</h2>
+              <p>
+                Comunică administratorului identificatorul{" "}
+                <b>{gate.slice(8)}</b>. După aprobare, apasă Verifică sau
+                introdu codul unic primit.
+              </p>
+              <label>
+                Cod de adăugare (opțional)
+                <input name="code" autoComplete="off" />
+              </label>
+              <button className="primary" disabled={busy}>
+                Verifică accesul
+              </button>
+            </form>
+          ) : (
+            <h3>
+              {gate === "blocked"
+                ? "Cont blocat. Contactează administratorul."
+                : gate === "revoked"
+                  ? "Accesul acestui dispozitiv a fost revocat."
+                  : gate === "unknown"
+                    ? "Nu ai o școală activă."
+                    : gate === "limit"
+                      ? "Limita de cereri a fost atinsă. Contactează administratorul."
+                      : "Reconectează-te pentru a continua."}
+            </h3>
+          )}
+          <p role="alert">{error}</p>
+          <button onClick={logout}>Deconectare</button>
+        </div>
+      </main>
     );
   if (!user)
     return (
       <main className="spiral liveRoad">
-        <InfinityRoad />
+        <ScenicDrive />
         <div className="login">
           {logo}
           {db && !choices.length && (

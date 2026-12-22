@@ -242,7 +242,7 @@ export function Security({ setup = false }: { setup?: boolean } = {}) {
                   await result(
                     auth.mfa.enroll({
                       factorType: "totp",
-                      friendlyName: "AutoPilot " + Date.now(),
+                      friendlyName: "AxisDrive " + Date.now(),
                     }),
                   ),
                 ),

@@ -10,7 +10,7 @@ export default function App({ Component, pageProps }: any) {
   return (
     <>
       <Head>
-        <title>AutoPilot Pro • Școala auto</title>
+        <title>AxisDrive Pro • Școala auto</title>
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="theme-color" content="#191a1e" />
       </Head>

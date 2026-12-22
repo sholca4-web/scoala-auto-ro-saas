@@ -7,7 +7,7 @@ import {
   CarFront,
   Check,
 } from "lucide-react";
-const contact = "mailto:sholca4@gmail.com?subject=AutoPilot%20PRO%20";
+const contact = "mailto:sholca4@gmail.com?subject=AxisDrive%20PRO%20";
 const lessons = [
   ["08:30", "A", "Motocicletă", 1],
   ["10:00", "B", "Autoturism", 0],
@@ -21,16 +21,16 @@ export default function Presentation() {
   return (
     <div className="sales">
       <Head>
-        <title>AutoPilot PRO • Administrarea școlii de șoferi</title>
+        <title>AxisDrive PRO • Administrarea școlii de șoferi</title>
         <meta
           name="description"
-          content="De la înscriere la examen. Testează programările și evidența ședințelor în AutoPilot PRO."
+          content="De la înscriere la examen. Testează programările și evidența ședințelor în AxisDrive PRO."
         />
       </Head>
       <header>
         <a href="/prezentare">
           <img width="34" src="/icon.svg" alt="" />
-          AutoPilot <em>PRO</em>
+          AxisDrive
         </a>
         <a href="/ghid">Ghid</a>
         <a href="/">

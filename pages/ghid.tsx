@@ -37,12 +37,12 @@ export default function Guide() {
   return (
     <div className="sales guide">
       <Head>
-        <title>Ghid • AutoPilot PRO</title>
+        <title>Ghid • AxisDrive PRO</title>
       </Head>
       <header>
         <a href="/prezentare">
           <img width="34" src="/icon.svg" alt="" />
-          AutoPilot <em>PRO</em>
+          AxisDrive
         </a>
         <a href="/">Aplicație ↗</a>
       </header>

@@ -1147,104 +1147,180 @@ body:has(.shade, .folio, .studio) .pilotChat {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding-inline: 7vw;
-  background:
-    radial-gradient(ellipse at 9% 85%, #49271c66, transparent 46%),
-    radial-gradient(ellipse at 75% 40%, #13263e, transparent 58%), #040a13;
+  padding: 32px 5vw;
+  background: #d7e1e2;
 }
-.liveRoad:before {
+.lakeView {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 77%;
+  transform: translate(-77%, -50%);
+  width: max(100vw, 177.7svh);
+  aspect-ratio: 1672/941;
+  background: url(/apex/axis-lake.webp) center/cover;
+}
+.axisCar {
+  position: absolute;
+  width: 31.88%;
+  aspect-ratio: 1.5;
+  left: 66.36%;
+  top: 54.2%;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.axisCar:before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: repeating-radial-gradient(
-    ellipse 66% 38% at 73% 80%,
-    transparent 0 23px,
-    #91b9ef14 24px,
-    transparent 25px
-  );
-  mask-image: linear-gradient(150deg, transparent 40%, black);
+  left: 3%;
+  right: -8%;
+  bottom: -1%;
+  height: 24%;
+  background: #100f11dc;
+  transform: rotate(5deg);
+  filter: blur(9px);
+  border-radius: 50%;
 }
-.infinityRoad {
-  background: transparent;
-  border: none;
-  touch-action: auto;
+.axisCar img {
   position: absolute;
-  width: min(64vw, calc(92vw - 416px), 145svh);
-  height: auto;
-  aspect-ratio: 1100/740;
-  right: 1%;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: -1;
-  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 2px #19181d80);
+}
+.axisCar span {
+  position: absolute;
+  left: 29.3%;
+  top: 64.7%;
+  width: 7%;
+  height: 28.6%;
+  border-radius: 50%;
+  overflow: hidden;
+  transform: rotate(-3deg);
+}
+.axisCar span:last-child {
+  left: 2.9%;
+  top: 53%;
+  width: 5.2%;
+  height: 23.6%;
+}
+.axisCar i {
+  position: absolute;
+  left: -88%;
+  width: 276%;
+  aspect-ratio: 1;
+  top: 0;
+  background: repeating-conic-gradient(
+    #fff4,
+    transparent 17deg,
+    #0003 35deg,
+    transparent 45deg
+  );
+  border-radius: 50%;
+  mask-image: radial-gradient(transparent 8%, black 37%, transparent 71%);
 }
 .liveRoad .pauseRoad {
   position: absolute;
-  right: 20px;
-  top: 20px;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #ffffff36;
+  right: 18px;
+  top: 16px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #fff9;
   color: white;
   border-radius: 50%;
-  background: #151d2d88;
+  background: #15212999;
   display: grid;
   place-items: center;
   padding: 0;
 }
 .liveRoad .login {
-  background: linear-gradient(135deg, #a8ceff21, #f2f4ff09), #09112185;
-  border-color: #fff3;
-  color: #f8fafc;
-  color-scheme: dark;
+  background: linear-gradient(140deg, #fffffff0, #fff9eec7);
   box-shadow:
-    0 32px 85px #0006,
-    inset 0 1px #fff2;
+    0 20px 60px #13232844,
+    inset 0 1px #fff;
+  border: 1px solid #fffd;
 }
-.liveRoad .login :is(.brand, h2, label, footer a),
-.spiral.liveRoad .login button:not(.primary, .available) {
-  color: #f3f6ff;
+.liveRoad .login .brand {
+  font-size: 30px;
+  letter-spacing: -1.4px;
 }
-.liveRoad .brand em {
-  background: #ff762321;
-  color: #ffa96b;
+.liveRoad .brand img {
+  width: 72px;
+  height: auto;
+  mix-blend-mode: multiply;
 }
 .liveRoad .login input {
-  background: #030b1988;
-  border-color: #ffffff30;
-  color: white;
-}
-.liveRoad input::placeholder {
-  color: #aab8ca;
+  background: #fffffff5;
+  border-radius: 10px;
+  color: #191c22;
 }
 .liveRoad .login button.primary {
-  background: linear-gradient(105deg, #ff9944, #ff7026);
-  color: #191008;
+  background: linear-gradient(105deg, #bd4005, #d44e04);
+  color: white;
+  box-shadow: 0 6px 16px #a942172b;
 }
-.liveRoad .login button.secondary {
-  border-color: #ffffff38;
-}
-.liveRoad .login button:hover {
-  filter: brightness(1.13);
-  box-shadow: inset 0 0 0 1px #fff5;
-}
-@media (max-width: 850px) {
+@media (max-width: 980px), (max-aspect-ratio: 6/5) {
   .spiral.liveRoad {
     align-items: flex-start;
     justify-content: center;
-    padding: min(54vw, 34svh) 16px 22px;
+    padding: clamp(222px, 58vw, 455px) 14px 22px;
+    background: linear-gradient(#c0d0d5, #eae6df 60%);
   }
-  .infinityRoad {
-    width: min(97vw, 60svh);
-    top: min(24vw, 15svh);
-    right: 50%;
-    transform: translate(50%, -50%);
+  .lakeView {
+    width: clamp(420px, 110vw, 855px);
+    left: 100%;
+    top: 0;
+    transform: translateX(-100%);
+    mask-image: linear-gradient(black 92%, transparent);
   }
-  .liveRoad .pauseRoad {
-    top: 8px;
-    right: 8px;
-    width: 34px;
-    height: 34px;
+  .liveRoad .login {
+    padding: 22px;
+  }
+  .liveRoad .login .brand {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .cards > button,
+  .workspace tbody tr,
+  .workspace button {
+    transition:
+      box-shadow 0.22s ease,
+      transform 0.22s ease,
+      background-color 0.22s ease;
+  }
+  .cards > button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px #29160224;
+  }
+  .workspace tbody tr:hover {
+    box-shadow: inset 3px 0 #e77831;
+    background-color: #ee853912;
+  }
+  .workspace button:hover:not(:disabled) {
+    box-shadow: 0 4px 12px #2916021a;
+  }
+}
+.axisCar span:last-child i {
+  width: 304%;
+  left: -102%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app .cards > button {
+    animation: axisLift 0.38s ease-out backwards;
+  }
+  .app .cards > button:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .app .cards > button:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .app .cards > button:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  @keyframes axisLift {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
   }
 }

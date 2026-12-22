@@ -69,7 +69,7 @@ export function Download({
         : await (await import("./word")).wordFile(pages);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "AutoPilot." + (pdf ? "pdf" : "docx");
+      a.download = "AxisDrive." + (pdf ? "pdf" : "docx");
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       say("");
