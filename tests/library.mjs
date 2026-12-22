@@ -28,6 +28,8 @@ try {
   const model = (t) =>
     p.locator(".docGrid button").filter({ hasText: t }).first().click();
   await model("Adeverință");
+  const picker = p.locator(".pickPupil");
+  await picker.getByText("Completez manual").click();
   const name = p
     .locator(".studio")
     .getByLabel("Nume și prenume", { exact: true })
@@ -39,11 +41,22 @@ try {
   const close = () =>
     p.locator(".studio").getByText("Închide", { exact: true }).click();
   await close();
+  await model("Adeverință");
+  await picker.getByText("+ Elev nou").click();
+  await p.locator(".enroll [name=given_name]").fill("Ada");
+  await p.locator(".enroll [name=surname]").fill("TestDocument");
+  await p.getByText("Salvează și deschide documentul").click();
+  await name.waitFor();
+  assert.match(await name.inputValue(), /TestDocument/i);
+  await close();
   await p.locator(".docContext select").first().selectOption({ index: 1 });
   await model("Adeverință");
+  await picker.locator(".pickRows button").first().click();
   assert(await name.inputValue());
   await close();
   await model("Contract de școlarizare");
+  await picker.getByRole("searchbox").fill("ionescu");
+  await picker.locator(".pickRows button").first().click();
   await p.locator(".folio .official").first().waitFor();
   assert.equal(await p.locator(".folio .official").count(), 2);
 } finally {

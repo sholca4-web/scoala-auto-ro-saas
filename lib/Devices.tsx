@@ -2,12 +2,19 @@ import { useEffect, useState } from "react";
 import { db } from "./session";
 import type { Row } from "./data";
 
+function recent(a: Row) {
+  return a.devices.filter(
+    (d: Row) =>
+      d.state === "approved" && Date.parse(d.seen) > Date.now() - 15 * 60000,
+  ).length;
+}
 export function useDevices() {
   const [accounts, set] = useState<Row[]>([]),
     [error, notice] = useState("");
   async function refresh() {
     if (!db) return;
     const { data, error } = await db.rpc("device_panel");
+    if (error) set([]);
     if (error)
       notice(
         error.code === "42501"
@@ -28,18 +35,40 @@ export function useDevices() {
     (n, a) => n + a.devices.filter((x: Row) => x.state === "pending").length,
     0,
   );
-  return { accounts, error, refresh, pending };
+  return {
+    accounts,
+    error,
+    refresh,
+    pending,
+    review: accounts.filter((a) => !a.blocked && recent(a) > 1).length,
+  };
 }
 export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
   const [q, search] = useState(""),
     [selected, select] = useState(""),
     [error, msg] = useState(""),
     [busy, wait] = useState(false),
-    [code, show] = useState("");
+    [code, show] = useState<{uid: string; value: string} | null>(null);
   const { accounts, refresh, pending } = panel;
-  const list = accounts.filter((a) =>
-    (a.email + " " + a.schools).toLowerCase().includes(q.toLowerCase()),
-  );
+  const [scope, change] = useState(0);
+  const scopes = [
+    { name: "Toate conturile", test: (_: Row) => true },
+    {
+      name: "Cereri noi",
+      test: (a: Row) => a.devices.some((d: Row) => d.state === "pending"),
+    },
+    {
+      name: "Activitate multiplă",
+      test: (a: Row) => !a.blocked && recent(a) > 1,
+    },
+    { name: "Aprobare automată", test: (a: Row) => !a.manual && !a.blocked },
+    { name: "Conturi blocate", test: (a: Row) => a.blocked },
+  ];
+  const list = accounts
+    .filter(scopes[scope].test)
+    .filter((a) =>
+      (a.email + " " + a.schools).toLowerCase().includes(q.toLowerCase()),
+    );
   const a =
     list.find((a) => a.uid === selected) ||
     list.find((a) => a.devices.some((d: Row) => d.state === "pending")) ||
@@ -47,12 +76,12 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
   const count =
     a?.devices.filter((d: Row) => d.state === "approved").length || 0;
   useEffect(() => {
-    show("");
+    show(null);
     msg("");
   }, [a?.uid]);
   useEffect(() => {
     if (code) {
-      const id = setTimeout(() => show(""), 600000);
+      const id = setTimeout(() => show(null), 600000);
       return () => clearTimeout(id);
     }
   }, [code]);
@@ -60,7 +89,7 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
     if (busy) return;
     wait(true);
     msg("");
-    show("");
+    show(null);
     try {
       const { data, error } = await db!.rpc("device_action", {
         target: a.uid,
@@ -69,7 +98,7 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
         amount: amount ?? null,
       });
       if (error) throw error;
-      if (act === "invite") show(data);
+      if (act === "invite") show({ uid: a.uid, value: data });
       await refresh();
     } catch (e: any) {
       msg(e.message);
@@ -87,7 +116,34 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
         Un dispozitiv reprezintă un profil de browser. Limita se aplică
         întregului cont, în toate școlile.
       </p>
+      {!panel.error && (
+        <>
+          <div className="ops">
+            {scopes.map((f, i) => (
+              <button
+                key={i}
+                aria-pressed={scope === i}
+                disabled={busy}
+                className={scope === i ? "primary" : "secondary"}
+                onClick={() => {
+                  change(i);
+                  select("");
+                  search("");
+                }}
+              >
+                {f.name} · {accounts.filter(f.test).length}
+              </button>
+            ))}
+          </div>
+          <p>
+            Activitatea multiplă indică cel puțin două profiluri autorizate
+            verificate în ultimele 15 minute. Poate fi același utilizator.
+            Verifică dispozitivele înainte să restricționezi accesul.
+          </p>
+        </>
+      )}
       <input
+        disabled={busy}
         aria-label="Caută cont"
         placeholder="Caută după școală, nume sau e-mail"
         value={q}
@@ -100,6 +156,7 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
         <>
           <select
             aria-label="Cont"
+            disabled={busy}
             value={a.uid}
             onChange={(e) => select(e.target.value)}
           >
@@ -116,6 +173,12 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
             {a.email} · {count} din {a.cap} autorizate{" "}
             {a.blocked ? "· Blocat" : ""}
           </h3>
+          <p>
+            {a.manual
+              ? "Aprobare manuală"
+              : "Aprobare automată până la limită"}{" "}
+            · {recent(a)} dispozitive active în ultimele 15 minute
+          </p>
           <div className="ops">
             <button
               className="primary"
@@ -169,9 +232,9 @@ export function Devices({ panel }: { panel: ReturnType<typeof useDevices> }) {
               : "Browserele noi sunt aprobate automat până la limită."}{" "}
             Aprobarea peste limită o mărește cu un loc.
           </p>
-          {code && (
+          {code && code.uid === a.uid && (
             <div role="status">
-              <h2>{code}</h2>Cod unic pentru {a.email}, valabil 10 minute.
+              <h2>{code.value}</h2>Cod unic pentru {a.email}, valabil 10 minute.
               Introdu-l după autentificare pe dispozitivul în așteptare.
               Generarea unui alt cod îl anulează.
             </div>

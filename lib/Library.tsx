@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { FileText, Users, ScanLine, ArrowUpRight, Search } from "lucide-react";
 import { Data, Row } from "./data";
 import { titles } from "./folio";
@@ -17,11 +17,13 @@ export function Library({
   show,
   edit,
   scanner,
+  add,
 }: {
   d: Data;
   show: (config: Row) => void;
   edit: (id: string, n: number) => void;
   scanner: ReactNode;
+  add?: (done: (id: string) => void) => void;
 }) {
   const [query, search] = useState(""),
     [tab, select] = useState(0),
@@ -66,6 +68,22 @@ export function Library({
       sub: String(m.category),
     })),
   ];
+  const dialog = useRef<HTMLDialogElement>(null);
+  type Model = (typeof forms)[number];
+  const [chosen, setChosen] = useState<Model>();
+  const [term, filter] = useState("");
+  const receipt = chosen?.editor && chosen.type === 5;
+  const matches = students.filter((s) =>
+    norm(
+      [full(s), s.surname, s.given_name, s.registration, s.category].join(" "),
+    ).includes(norm(term)),
+  );
+  function launch(f: Model, id: string) {
+    dialog.current?.close();
+    pick(id);
+    if (f.editor) return edit(id, f.type);
+    show({ type: f.type, blank: !id, manual: !id, ids: [id] });
+  }
   const visible = forms.filter(
     (f) =>
       (!tab || f.section === tab) &&
@@ -128,10 +146,67 @@ export function Library({
         ) : null}
       </div>
       <p>
-        Deschide un model pentru editare sau tipărire. Pentru completare
-        automată, alege mai întâi elevul sau grupa. Exemplarele manuale nu se
-        salvează în fișa unui elev.
+        Alege documentul, apoi elevul sau completarea manuală. Pentru
+        documentele de grupă, alege grupa de mai sus.
       </p>
+      <dialog className="pickPupil" ref={dialog} aria-labelledby="pickTitle">
+        <div className="ops">
+          <h2 className="grow" id="pickTitle">
+            {chosen?.title}
+          </h2>
+          <button onClick={() => dialog.current?.close()}>Închide</button>
+        </div>
+        <label>
+          Caută elev
+          <input
+            type="search"
+            value={term}
+            onChange={(e) => filter(e.target.value)}
+            placeholder="Nume sau număr intern"
+          />
+        </label>
+        <div className="ops">
+          {add && chosen && !receipt && (
+            <button
+              className="primary"
+              onClick={() => {
+                dialog.current?.close();
+                add((id) => launch(chosen, id));
+              }}
+            >
+              + Elev nou
+            </button>
+          )}
+          {chosen && !receipt && (
+            <button onClick={() => launch(chosen, "")}>Completez manual</button>
+          )}
+        </div>
+        {receipt && <p>Chitanța necesită o plată înregistrată.</p>}
+        <div className="pickRows">
+          {!matches.length && <p>Nu am găsit elevul.</p>}
+          {chosen &&
+            matches
+              .slice()
+              .sort(
+                (a, b) => Number(b.id === student) - Number(a.id === student),
+              )
+              .map((s) => (
+                <button
+                  key={s.id}
+                  disabled={
+                    receipt && !d.payments.some((p) => p.student_id === s.id)
+                  }
+                  onClick={() => launch(chosen, s.id)}
+                >
+                  <b>{full(s)}</b>
+                  <small>
+                    {s.id === student ? "Selectat · " : ""}
+                    {s.category} · nr. {s.registration}
+                  </small>
+                </button>
+              ))}
+        </div>
+      </dialog>
       {!visible.length && (
         <p role="status">
           {query
@@ -154,38 +229,28 @@ export function Library({
             </h2>
             <div className="docGrid">
               {list.map((f) => {
-                const receipt = f.editor && f.type === 5;
-                const blocked =
-                  receipt &&
-                  (!pupil ||
-                    !d.payments.some((p) => p.student_id === pupil.id));
-                const blank = section === 2 ? !group : !pupil;
                 return (
                   <button
                     key={f.title + f.type}
-                    disabled={blocked}
                     onClick={() => {
-                      if (f.editor) return edit(pupil?.id || "", f.type);
-                      show({
-                        type: f.type,
-                        blank,
-                        manual: blank,
-                        ids:
-                          section === 2
-                            ? rows.map((s) => s.id)
-                            : [pupil?.id || ""],
-                        group: section === 2 ? group || {} : undefined,
-                      });
+                      if (section === 2)
+                        return show({
+                          type: f.type,
+                          blank: !group,
+                          manual: !group,
+                          group: group || {},
+                          ids: rows.map((s) => s.id),
+                        });
+                      setChosen(f);
+                      filter("");
+                      dialog.current?.showModal();
+                      dialog.current?.querySelector("input")?.focus();
                     }}
                   >
                     <Icon />
                     <span>
                       {f.title}
-                      <small>
-                        {blocked
-                          ? "Alege un elev cu o plată înregistrată"
-                          : f.sub}
-                      </small>
+                      <small>{f.sub}</small>
                     </span>
                     <ArrowUpRight size={16} />
                   </button>

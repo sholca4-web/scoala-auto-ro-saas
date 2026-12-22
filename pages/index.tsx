@@ -1,3 +1,4 @@
+import { Recovery } from "../lib/Recovery";
 import { Wordmark } from "../lib/Wordmark";
 import { Signature } from "../lib/Signature";
 import { Library } from "../lib/Library";
@@ -179,6 +180,25 @@ export default function Home() {
   );
   const [signup, register] = useState(false),
     [compact, collapse] = useState(false);
+  const [reset, setReset] = useState<string | null>(null);
+  useEffect(() => {
+    if (!db) return;
+    const code = new URLSearchParams(location.search).get("code");
+    if (code) setReset(code);
+  }, []);
+  if (reset !== null)
+    return (
+      <main className="spiral liveRoad">
+        <Signature />
+        <div className="login">
+          {logo}
+          <Recovery
+            code={reset}
+            exit={() => (reset ? location.replace("/") : setReset(null))}
+          />
+        </div>
+      </main>
+    );
   if (challenge)
     return (
       <main className="spiral liveRoad">
@@ -368,6 +388,15 @@ export default function Home() {
                 <button disabled={busy} className="primary">
                   {signup ? "Creează cont" : "Autentificare"}
                 </button>
+                {!signup && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setReset("")}
+                  >
+                    Am uitat parola
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -625,7 +654,12 @@ export default function Home() {
   }
   const schedule = () => open(booking(d, day, save));
 
-  function pupil(s?: Row, g?: Row, source?: Row) {
+  function pupil(
+    s?: Row,
+    g?: Row,
+    source?: Row,
+    resume?: (id: string) => void,
+  ) {
     const idx = active.findIndex((x) => x.id === s?.id);
     const f = studentForm(
       d,
@@ -815,6 +849,16 @@ export default function Home() {
         </select>
       </div>
     );
+    if (resume) {
+      f.toolbar = null;
+      f.button = "Salvează și deschide documentul";
+      f.afterSave = undefined;
+      const submit = f.submit;
+      f.submit = async (v) => {
+        await submit(v);
+        resume(f.initial!.studentKey);
+      };
+    }
     open(f);
   }
   async function toggleArchived(s: Row) {
@@ -1567,6 +1611,11 @@ export default function Home() {
             )}
             {p === 11 && staff && (
               <Library
+                add={
+                  write
+                    ? (done) => pupil(undefined, undefined, undefined, done)
+                    : undefined
+                }
                 key={user.key}
                 d={d}
                 show={showFolio}

@@ -1465,3 +1465,36 @@ body:has(.shade, .folio, .studio) .pilotChat {
 .liveRoad .word {
   --drive-ink: #f48731;
 }
+.pickPupil {
+  color: var(--ink);
+  background: var(--paper);
+  width: min(540px, 94vw);
+  max-height: 88svh;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.pickPupil::backdrop {
+  background: #10162288;
+  backdrop-filter: blur(4px);
+}
+.pickPupil input {
+  display: block;
+  width: 100%;
+  margin: 7px 0 14px;
+}
+.pickRows {
+  margin-top: 14px;
+  max-height: 43svh;
+  overflow: auto;
+}
+.pickRows button {
+  width: 100%;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  padding: 13px 10px;
+}
+.pickRows button:hover {
+  background: #ed802018;
+}

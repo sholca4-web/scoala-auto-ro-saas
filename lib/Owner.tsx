@@ -318,6 +318,7 @@ const states = [
   "Expirate",
   "Grație",
   "Doar citire",
+  "Expiră în 14 zile",
 ];
 function status(l: Row) {
   return l.status === "suspended"
@@ -348,6 +349,8 @@ export function Owner({
     [versions, set] = useState<Row[]>([]);
   const names = Object.fromEntries(d.schools.map((s) => [s.school_id, s.name]));
   const live = d.licenses.filter((l) => !l.archived_status);
+  const due = (l: Row) =>
+    status(l) === 1 && Date.parse(l.expires_at) <= Date.now() + 14 * 86400000;
   const receipts = d.receipts || [],
     invites = d.admin_invites || [];
   const sums = Array.from(
@@ -535,6 +538,9 @@ export function Owner({
             {i === 5 && panel.pending > 0
               ? " · " + panel.pending + " cereri"
               : ""}{" "}
+            {i === 5 && panel.review > 0
+              ? " · " + panel.review + " de verificat"
+              : ""}
             {(i === 2 && invites.length) || ""}
           </button>
         ))}
@@ -544,6 +550,12 @@ export function Owner({
         <section>
           <div className="ops">
             <h3>Licențe</h3>
+            <button
+              aria-pressed={filter === 6}
+              onClick={() => choose(filter === 6 ? 0 : 6)}
+            >
+              Expiră în 14 zile · {live.filter(due).length}
+            </button>
             <ScanLibrary d={d} owner refresh={sync} />
             <select
               aria-label="Stare licență"
@@ -566,7 +578,9 @@ export function Owner({
               "Acțiuni",
             ]}
             rows={live
-              .filter((l) => !filter || status(l) === filter)
+              .filter((l) =>
+                filter === 6 ? due(l) : !filter || status(l) === filter,
+              )
               .map((l) => [
                 <div>
                   {names[l.school_id]}
@@ -810,6 +824,26 @@ export function Owner({
       {tab === 6 && <Usage d={d} />}
       {tab === 5 && (
         <>
+          <section>
+            <h2>Centru de securitate</h2>
+            <div className="ops">
+              {[2, 3, 4, 5, 6].map((i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    choose(i);
+                    go(0);
+                  }}
+                >
+                  {states[i]} ·{" "}
+                  {
+                    live.filter((l) => (i === 6 ? due(l) : status(l) === i))
+                      .length
+                  }
+                </button>
+              ))}
+            </div>
+          </section>
           <Devices panel={panel} />
           <Security />
         </>
